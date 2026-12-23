@@ -1,7 +1,6 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://fii-misside-backend-production.up.railway.app/api/v1',
+  apiUrl: 'https://api.fii-misside.org/api/v1',
   appName: 'Fii Misside',
   appVersion: '1.0.0',
 };
-console.log('DEBUG : PROD ENV LOADED');
