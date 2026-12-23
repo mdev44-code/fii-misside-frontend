@@ -149,8 +149,6 @@ export class ArchivesOverviewComponent implements OnInit {
     if (files.length === 0) return;
     this.uploading.set(true);
     this.uploadProgress.set(0);
-    const token = localStorage.getItem('asso_access_token');
-    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
     const uploadNext = (index: number) => {
       if (index >= files.length) {
@@ -171,7 +169,7 @@ export class ArchivesOverviewComponent implements OnInit {
       this.http.post<ApiResponse<Archive>>(
         `${environment.apiUrl}/archives/upload`,
         formData,
-        { params, headers }
+        { params }
       ).pipe(map(r => r.data)).subscribe({
         next: archive => {
           this.archives.update(list => [archive, ...list]);
