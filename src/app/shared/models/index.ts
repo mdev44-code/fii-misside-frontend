@@ -336,3 +336,26 @@ export interface FamilyContributionRequest {
   contribution_month?: number;
   contribution_year?: number;
 }
+
+// ─── ARCHIVES ─────────────────────────────────────────────────────────────────
+
+export type ArchiveFileType = 'image' | 'audio' | 'video' | 'document';
+
+export interface Archive {
+  id: string;
+  title: string;
+  description: string | null;
+  file_type: ArchiveFileType;
+  file_url: string;
+  original_filename: string;
+  file_size: number | null;
+  mime_type: string;
+  uploaded_by_name: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpdateArchiveRequest {
+  title?: string;
+  description?: string;
+}

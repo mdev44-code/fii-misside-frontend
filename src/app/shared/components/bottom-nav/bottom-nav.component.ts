@@ -41,16 +41,16 @@ export class BottomNavComponent {
       icon: 'M21 12V7H5a2 2 0 0 1 0-4h14v4 M3 5v14a2 2 0 0 0 2 2h16v-5 M18 12a2 2 0 0 0 0 4h4v-4z',
     },
     {
-      // Cotisations → pièces de monnaie (versements des membres)
-      path: '/contributions',
-      label: 'Cotisations',
-      icon: 'M8 8m-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M18.09 10.37A6 6 0 1 1 10.34 18 M7 6h1v4 M16.71 13.88l.7.71-2.82 2.82',
-    },
-    {
       // Projets → mallette
       path: '/projects',
       label: 'Projets',
       icon: 'M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16',
+    },
+    {
+      // Archives → boîte d'archives / classeur
+      path: '/archives',
+      label: 'Archives',
+      icon: 'M21 8V21H3V8 M23 3H1v5h22V3z M10 12h4',
     },
   ];
 

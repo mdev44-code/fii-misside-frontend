@@ -1,0 +1,327 @@
+<app-navbar />
+
+<div class="page">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Archives</h1>
+      <p class="page-sub">{{ archives().length }} fichier{{ archives().length > 1 ? 's' : '' }}</p>
+    </div>
+    @if (canManage()) {
+      <button class="btn-add" (click)="showUploadForm.set(!showUploadForm())">
+        @if (showUploadForm()) {
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+          Annuler
+        } @else {
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Ajouter
+        }
+      </button>
+    }
+  </div>
+
+  <!-- ── Formulaire upload ────────────────────────────────────── -->
+  @if (showUploadForm() && canManage()) {
+    <div class="upload-card">
+      <h3 class="upload-card__title">Ajouter des fichiers</h3>
+
+      <!-- Zone drag & drop multi-fichiers -->
+      <div
+        class="drop-zone"
+        [class.drop-zone--drag]="isDragging()"
+        [class.drop-zone--filled]="pendingFiles().length > 0"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+        (click)="fileInput.click()">
+        <input #fileInput type="file" class="drop-zone__input" multiple
+               accept="image/*,audio/*,video/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"
+               (change)="onFilesSelected($event)" />
+
+        @if (pendingFiles().length === 0) {
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <p><strong>Glissez-déposez</strong> vos fichiers ici</p>
+          <p class="drop-zone__hint">ou cliquez pour choisir — Images, vidéos, audio, documents — max 500 Mo chacun</p>
+        } @else {
+          <div class="drop-zone__count">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            {{ pendingFiles().length }} fichier{{ pendingFiles().length > 1 ? 's' : '' }} sélectionné{{ pendingFiles().length > 1 ? 's' : '' }}
+          </div>
+          <p class="drop-zone__hint">Cliquez pour en ajouter d'autres</p>
+        }
+      </div>
+
+      @if (uploadFileError()) {
+        <p class="field-error">{{ uploadFileError() }}</p>
+      }
+
+      <!-- Liste des fichiers en attente -->
+      @if (pendingFiles().length > 0) {
+        <ul class="pending-list">
+          @for (item of pendingFiles(); track item.name; let i = $index) {
+            <li class="pending-item">
+              <span class="pending-item__icon">{{ fileIcon(item.file.type.split('/')[0]) }}</span>
+              <div class="pending-item__info">
+                <input class="pending-item__title" type="text"
+                       [value]="item.title"
+                       (input)="updatePendingTitle(i, $any($event.target).value)"
+                       placeholder="Titre du fichier" />
+                <span class="pending-item__size">{{ formatSize(item.file.size) }}</span>
+              </div>
+              <button class="pending-item__remove" (click)="removePending(i)" title="Retirer">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <div class="upload-card__actions">
+        <button class="btn-ghost" (click)="resetUploadForm()">Annuler</button>
+        <button class="btn-primary" (click)="submitUpload()"
+                [disabled]="uploading() || pendingFiles().length === 0">
+          @if (uploading()) {
+            <span class="spinner"></span>
+            Envoi {{ uploadProgress() }}/{{ pendingFiles().length + uploadProgress() - 1 }}…
+          } @else {
+            Uploader {{ pendingFiles().length > 1 ? pendingFiles().length + ' fichiers' : '' }}
+          }
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- ── Filtres ──────────────────────────────────────────────── -->
+  <div class="filters">
+    @for (f of filters; track f.key) {
+      <button class="filter-btn" [class.filter-btn--active]="activeFilter() === f.key"
+              (click)="activeFilter.set(f.key)">
+        {{ f.label }}
+        @if (f.key !== 'all' && countByType(f.key) > 0) {
+          <span class="filter-count">{{ countByType(f.key) }}</span>
+        }
+      </button>
+    }
+  </div>
+
+  <!-- ── Grille ───────────────────────────────────────────────── -->
+  @if (loading()) {
+    <div class="grid">
+      @for (i of [1,2,3,4,5,6,7,8]; track i) {
+        <div class="file-card file-card--skel"></div>
+      }
+    </div>
+
+  } @else if (filteredArchives().length === 0) {
+    <div class="empty">
+      <div class="empty__icon">📂</div>
+      <p class="empty__title">Aucun fichier</p>
+      <p class="empty__sub">
+        @if (activeFilter() !== 'all') { Aucun fichier de ce type pour l'instant. }
+        @else if (canManage()) { Ajoutez le premier fichier en cliquant sur "Ajouter". }
+        @else { Aucun fichier archivé pour l'instant. }
+      </p>
+    </div>
+
+  } @else {
+    <div class="grid">
+      @for (archive of filteredArchives(); track archive.id) {
+
+        <!-- Confirmation suppression -->
+        @if (deletingId() === archive.id) {
+          <div class="file-card file-card--danger">
+            <p class="danger-msg">Supprimer <strong>{{ archive.title }}</strong> ?</p>
+            <div class="danger-actions">
+              <button class="btn-ghost btn--sm" (click)="cancelDelete()">Annuler</button>
+              <button class="btn-danger btn--sm" (click)="deleteArchive(archive.id)">Supprimer</button>
+            </div>
+          </div>
+
+        } @else {
+          <div class="file-card" (click)="openMedia(archive)">
+
+            <!-- Prévisualisation -->
+            <div class="file-card__preview" [attr.data-type]="archive.file_type">
+              @if (isImage(archive)) {
+                <img class="file-card__img" [src]="archive.file_url" [alt]="archive.title"
+                     loading="lazy" />
+              } @else if (isVideo(archive)) {
+                <div class="file-card__media-icon">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <polygon points="5 3 19 12 5 21 5 3"/>
+                  </svg>
+                </div>
+              } @else if (isAudio(archive)) {
+                <div class="file-card__media-icon">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+                  </svg>
+                </div>
+              } @else {
+                <!-- Document -->
+                <div class="file-card__doc-icon">
+                  @switch (archive.mime_type) {
+                    @case ('application/pdf') {
+                      <div class="doc-badge doc-badge--pdf">PDF</div>
+                    }
+                    @case ('application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+                      <div class="doc-badge doc-badge--docx">DOCX</div>
+                    }
+                    @case ('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+                      <div class="doc-badge doc-badge--xlsx">XLSX</div>
+                    }
+                    @case ('application/vnd.openxmlformats-officedocument.presentationml.presentation') {
+                      <div class="doc-badge doc-badge--pptx">PPTX</div>
+                    }
+                    @default {
+                      <div class="doc-badge">{{ archive.original_filename.split('.').pop()?.toUpperCase() }}</div>
+                    }
+                  }
+                </div>
+              }
+
+              <!-- Overlay actions au survol -->
+              <div class="file-card__overlay" (click)="$event.stopPropagation()">
+                <button class="overlay-btn" (click)="downloadFile(archive, $event)" title="Télécharger">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                </button>
+                @if (canManage()) {
+                  <button class="overlay-btn" (click)="startEdit(archive, $event)" title="Renommer">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                  </button>
+                }
+                @if (auth.isAdmin()) {
+                  <button class="overlay-btn overlay-btn--danger" (click)="confirmDelete(archive.id, $event)" title="Supprimer">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <polyline points="3 6 5 6 21 6"/>
+                      <path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/>
+                    </svg>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Infos fichier -->
+            <div class="file-card__info">
+              @if (editingId() === archive.id) {
+                <input class="edit-input" type="text" [value]="editingTitle()"
+                       (input)="editingTitle.set($any($event.target).value)"
+                       (keyup.enter)="saveEdit(archive.id)"
+                       (keyup.escape)="cancelEdit()"
+                       (click)="$event.stopPropagation()"
+                       autofocus />
+                <div class="edit-actions" (click)="$event.stopPropagation()">
+                  <button class="btn-ghost btn--xs" (click)="cancelEdit()">✕</button>
+                  <button class="btn-primary btn--xs" (click)="saveEdit(archive.id)"
+                          [disabled]="savingEdit()">✓</button>
+                </div>
+              } @else {
+                <p class="file-card__name">{{ archive.title }}</p>
+                <p class="file-card__meta">
+                  @if (archive.file_size) { {{ formatSize(archive.file_size) }} · }
+                  {{ formatDate(archive.created_at) }}
+                </p>
+              }
+            </div>
+
+          </div>
+        }
+      }
+    </div>
+  }
+
+</div>
+
+<!-- ── Modal lecteur inline ─────────────────────────────────── -->
+@if (activeMedia()) {
+  <div class="media-modal" (click)="closeMedia()">
+    <div class="media-modal__box" (click)="$event.stopPropagation()">
+
+      <div class="media-modal__head">
+        <p class="media-modal__title">{{ activeMedia()!.title }}</p>
+        <div class="media-modal__head-actions">
+          <a class="icon-btn" [href]="activeMedia()!.file_url"
+             [download]="activeMedia()!.original_filename" target="_blank"
+             title="Télécharger" (click)="$event.stopPropagation()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </a>
+          <button class="icon-btn" (click)="closeMedia()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="media-modal__body">
+        @if (isImage(activeMedia()!)) {
+          <img class="media-modal__image" [src]="activeMedia()!.file_url" [alt]="activeMedia()!.title" />
+        } @else if (isVideo(activeMedia()!)) {
+          <video class="media-modal__video" controls autoplay [src]="activeMedia()!.file_url">
+            Votre navigateur ne supporte pas la lecture vidéo.
+          </video>
+        } @else if (isAudio(activeMedia()!)) {
+          <div class="media-modal__audio-wrap">
+            <div class="media-modal__audio-icon">🎵</div>
+            <p class="media-modal__audio-name">{{ activeMedia()!.title }}</p>
+            <audio class="media-modal__audio" controls autoplay [src]="activeMedia()!.file_url">
+              Votre navigateur ne supporte pas la lecture audio.
+            </audio>
+          </div>
+        } @else if (activeMedia()!.mime_type === 'application/pdf') {
+          <!-- Lecteur PDF inline -->
+          <iframe
+            class="media-modal__pdf"
+            [src]="safeUrl(activeMedia()!.file_url)"
+            frameborder="0"
+            title="Lecteur PDF">
+          </iframe>
+        } @else {
+          <!-- Autres documents : aperçu non disponible -->
+          <div class="media-modal__doc-fallback">
+            <div class="media-modal__doc-icon">📄</div>
+            <p class="media-modal__doc-name">{{ activeMedia()!.title }}</p>
+            <p class="media-modal__doc-hint">
+              Aperçu non disponible pour ce type de fichier.
+            </p>
+            <a class="btn-primary" [href]="activeMedia()!.file_url" target="_blank"
+               (click)="$event.stopPropagation()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+              </svg>
+              Ouvrir dans un nouvel onglet
+            </a>
+          </div>
+        }
+      </div>
+
+    </div>
+  </div>
+}
+
+<app-bottom-nav />
