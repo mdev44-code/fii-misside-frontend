@@ -1,7 +1,7 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { Injectable, inject, signal, computed, NgZone } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap, catchError, throwError } from 'rxjs';
+import { Observable, tap, throwError } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { jwtDecode } from 'jwt-decode';
 import { environment } from '../../../environments/environment';
@@ -16,10 +16,14 @@ const STORAGE_KEYS = {
   USER: 'asso_user',
 } as const;
 
+// Un jeton est traité comme expiré 30 s avant son `exp` réel.
+const EXPIRY_LEEWAY_MS = 30_000;
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly zone = inject(NgZone);
   private readonly base = `${environment.apiUrl}/auth`;
 
   // Signals reactifs
@@ -35,6 +39,14 @@ export class AuthService {
   readonly isAdmin      = computed(() => this.userRole() === 'admin');
   readonly isTreasurer  = computed(() => this.userRole() === 'treasurer' || this.userRole() === 'admin');
   readonly isManager    = computed(() => this.userRole() === 'manager'   || this.userRole() === 'admin');
+
+  constructor() {
+    // Synchro multi-onglets : un déconnexion dans un autre onglet
+    // invalide aussi l'état de celui-ci.
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', (event) => this.onStorageEvent(event));
+    }
+  }
 
   // ── LOGIN ──────────────────────────────────────────────────────────────────
 
@@ -87,6 +99,11 @@ export class AuthService {
 
   // ── REFRESH ───────────────────────────────────────────────────────────────
 
+  /**
+   * Fait un appel /auth/refresh et met à jour l'access token en local.
+   * Les erreurs remontent telles quelles au caller — c'est lui qui décide
+   * s'il faut `clearSession()` et rediriger (interceptor, guard, initializer).
+   */
   refreshToken(): Observable<TokenResponse> {
     const refresh = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
     if (!refresh) return throwError(() => new Error('No refresh token'));
@@ -94,11 +111,6 @@ export class AuthService {
     return this.http.post<ApiResponse<TokenResponse>>(`${this.base}/refresh`, { refresh_token: refresh }).pipe(
       map(r => r.data),
       tap(tokens => this.storeTokens(tokens)),
-      catchError(err => {
-        this.clearSession();
-        this.router.navigate(['/login']);
-        return throwError(() => err);
-      }),
     );
   }
 
@@ -152,29 +164,39 @@ export class AuthService {
     return roles.includes(this.userRole() ?? '');
   }
 
-  private isTokenExpired(): boolean {
+  /**
+   * Un jeton sans claim `exp` ou illisible est considéré comme expiré.
+   * Une marge de 30 s avant l'exp réelle est appliquée.
+   */
+  isTokenExpired(): boolean {
     const token = this._accessToken();
     if (!token) return true;
     try {
-      const decoded = jwtDecode<{ exp: number }>(token);
-      return decoded.exp * 1000 < Date.now();
+      const decoded = jwtDecode<{ exp?: number }>(token);
+      if (!decoded || typeof decoded.exp !== 'number') return true;
+      return decoded.exp * 1000 - EXPIRY_LEEWAY_MS < Date.now();
     } catch {
       return true;
     }
+  }
+
+  hasRefreshToken(): boolean {
+    return !!localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+  }
+
+  /** Supprime tokens + user du localStorage et vide les signaux. */
+  clearSession(): void {
+    localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
+    localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+    localStorage.removeItem(STORAGE_KEYS.USER);
+    this._user.set(null);
+    this._accessToken.set(null);
   }
 
   private storeTokens(tokens: TokenResponse): void {
     localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, tokens.access_token);
     localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, tokens.refresh_token);
     this._accessToken.set(tokens.access_token);
-  }
-
-  private clearSession(): void {
-    localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
-    localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
-    localStorage.removeItem(STORAGE_KEYS.USER);
-    this._user.set(null);
-    this._accessToken.set(null);
   }
 
   private loadUser(): MeResponse | null {
@@ -184,5 +206,30 @@ export class AuthService {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Déclenché quand un AUTRE onglet modifie localStorage. Si un des jetons
+   * de session disparaît, on considère l'utilisateur déconnecté ici aussi :
+   * état mémoire nettoyé et redirection vers /login.
+   */
+  private onStorageEvent(event: StorageEvent): void {
+    if (event.storageArea && event.storageArea !== localStorage) return;
+
+    const key = event.key;
+    // `clear()` produit un évènement avec key === null : on regarde quand même.
+    if (key !== null && key !== STORAGE_KEYS.ACCESS_TOKEN && key !== STORAGE_KEYS.REFRESH_TOKEN) {
+      return;
+    }
+
+    const accessGone  = !localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
+    const refreshGone = !localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+    if (!accessGone && !refreshGone) return;
+
+    this.zone.run(() => {
+      this._accessToken.set(null);
+      this._user.set(null);
+      this.router.navigate(['/login']);
+    });
   }
 }
