@@ -9,11 +9,11 @@ $dim:      #6b7d6f;
 $border:   rgba(35, 112, 68, 0.13);
 $red:      #dc2626;
 $red-bg:   rgba(220, 38, 38, 0.08);
-$mx:       clamp(1rem, 4vw, 3.5rem);
+$mx:       clamp(1rem, 4vw, 2.5rem);
 
 :host { display: block; background: $cream; min-height: 100dvh; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-font-smoothing: antialiased; }
 
-.page { padding: calc(3.5rem + 1rem) $mx 5rem; max-width: 700px; margin: 0 auto; }
+.page { padding: calc(3.5rem + 1rem) $mx 5rem; max-width: 1100px; margin: 0 auto; }
 
 .back-btn {
   display: inline-flex; align-items: center; gap: 0.375rem;
@@ -215,3 +215,72 @@ $mx:       clamp(1rem, 4vw, 3.5rem);
 .option-sub--status { text-transform: capitalize; }
 .option-none { font-size: 0.875rem; font-weight: 500; color: $dim; }
 .option-check { margin-left: auto; color: $green; flex-shrink: 0; }
+
+// ── Sous-onglets dépôt (Individuelle / Famille) ───────────────
+.deposit-tabs {
+  display: flex;
+  background: rgba(35,112,68,0.07);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 1.125rem;
+}
+
+.deposit-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: $dim;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+
+  &--active {
+    background: #fff;
+    color: $green;
+    box-shadow: 0 1px 4px rgba(13,26,16,0.09);
+  }
+
+  &:hover:not(.deposit-tab--active) { color: $ink; }
+}
+
+// ── Info calcul famille ───────────────────────────────────────
+.family-calc-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: rgba(35,112,68,0.07);
+  border: 1px solid rgba(35,112,68,0.15);
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  color: $green-d;
+  font-weight: 500;
+  line-height: 1.5;
+
+  svg { flex-shrink: 0; margin-top: 1px; color: $green; }
+  strong { font-weight: 700; }
+}
+
+// ── Avatar maison pour famille ────────────────────────────────
+.option-avatar--house {
+  background: rgba(35,112,68,0.08);
+  font-size: 1rem;
+}
+
+// ── Hint compteur dans le trigger ────────────────────────────
+.family-count-hint {
+  font-size: 0.8rem;
+  color: $dim;
+  font-weight: 400;
+  margin-left: 2px;
+}

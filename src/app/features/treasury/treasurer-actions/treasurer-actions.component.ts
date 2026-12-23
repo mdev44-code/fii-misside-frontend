@@ -7,7 +7,7 @@ import {BottomNavComponent} from "../../../shared/components/bottom-nav/bottom-n
 import {FcfaPipe} from "../../../shared/pipes/fcfa.pipe";
 import {ApiService} from "../../../core/services/api.service";
 import {ToastService} from "../../../core/services/toast.service";
-import {Member, Project} from "../../../shared/models";
+import {Member, Project, Family, FamilyContributionResponse} from "../../../shared/models";
 import {catchError, of} from "rxjs";
 
 type ActionTab = 'deposit' | 'expense' | 'initialize';
@@ -32,6 +32,13 @@ export class TreasurerActionsComponent implements OnInit {
   members         = signal<Member[]>([]);
   projects        = signal<Project[]>([]);
   balanceInitialized = signal(false);
+
+  // ── Sous-onglets cotisation : individuelle / famille ─────────
+  depositTab = signal<'individual' | 'family'>('individual');
+
+  // ── Familles ─────────────────────────────────────────────────
+  families        = signal<Family[]>([]);
+  selectedFamily  = signal<Family | null>(null);
 
   // ── État des dropdowns custom ────────────────────────────────
   openDropdown = signal<string | null>(null);
@@ -58,6 +65,13 @@ export class TreasurerActionsComponent implements OnInit {
 
   initForm = this.fb.nonNullable.group({
     initial_balance: [null as number | null, [Validators.required, Validators.min(0)]],
+  });
+
+  familyForm = this.fb.nonNullable.group({
+    family_id:          ['', Validators.required],
+    total_amount:       [null as number | null, [Validators.required, Validators.min(1)]],
+    contribution_month: [new Date().getMonth() + 1],
+    contribution_year:  [new Date().getFullYear()],
   });
 
   months = [
@@ -103,6 +117,10 @@ export class TreasurerActionsComponent implements OnInit {
     this.api.get<Project[]>('/projects')
       .pipe(catchError(() => of([] as Project[])))
       .subscribe(p => this.projects.set(p));
+
+    this.api.get<Family[]>('/families')
+      .pipe(catchError(() => of([] as Family[])))
+      .subscribe(f => this.families.set(f));
   }
 
   // ── Gestion dropdowns ────────────────────────────────────────
@@ -135,6 +153,17 @@ export class TreasurerActionsComponent implements OnInit {
     this.openDropdown.set(null);
   }
 
+  selectFamily(f: Family) {
+    this.selectedFamily.set(f);
+    this.familyForm.patchValue({ family_id: f.id });
+    this.openDropdown.set(null);
+  }
+
+  switchDepositTab(tab: 'individual' | 'family') {
+    this.depositTab.set(tab);
+    this.errorMessage.set('');
+  }
+
   @HostListener('document:click')
   closeAllDropdowns() { this.openDropdown.set(null); }
 
@@ -154,6 +183,31 @@ export class TreasurerActionsComponent implements OnInit {
   isInitInvalid(field: string): boolean {
     const ctrl = this.initForm.get(field);
     return !!(ctrl?.invalid && ctrl?.touched);
+  }
+
+  isFamilyInvalid(field: string): boolean {
+    const ctrl = this.familyForm.get(field);
+    return !!(ctrl?.invalid && ctrl?.touched);
+  }
+
+  submitFamilyDeposit() {
+    if (this.familyForm.invalid) { this.familyForm.markAllAsTouched(); return; }
+    this.loading.set(true);
+    this.errorMessage.set('');
+    const { family_id, total_amount, contribution_month, contribution_year } = this.familyForm.getRawValue();
+    const body = { family_id, total_amount, contribution_month, contribution_year };
+
+    this.api.post<FamilyContributionResponse>(`/families/${family_id}/contribution`, body).subscribe({
+      next: (res) => {
+        this.toast.success(res.message ?? 'Cotisation familiale enregistrée !');
+        this.loading.set(false);
+        this.router.navigate(['/treasury']);
+      },
+      error: (err) => {
+        this.errorMessage.set(err?.error?.message ?? 'Une erreur est survenue.');
+        this.loading.set(false);
+      },
+    });
   }
 
   submitDeposit() {

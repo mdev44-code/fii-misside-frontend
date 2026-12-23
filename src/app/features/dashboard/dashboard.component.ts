@@ -15,9 +15,7 @@ import {BottomNavComponent} from "../../shared/components/bottom-nav/bottom-nav.
   standalone: true,
   imports: [
     NavbarComponent,
-    RelativeDatePipe,
     FcfaPipe,
-    BadgeComponent,
     RouterLink,
     BottomNavComponent
   ],
@@ -51,6 +49,40 @@ export class DashboardComponent implements OnInit {
       c => c.contribution_month === this.nowMonth && c.contribution_year === this.nowYear
     )
   );
+
+  currentMonthContrib = computed(() =>
+    this.contributions().find(
+      c => c.contribution_month === this.nowMonth && c.contribution_year === this.nowYear
+    ) ?? null
+  );
+
+  // ── Onglets cotisations ────────────────────────────────────
+  contribTab = signal<'current' | 'all'>('current');
+
+  // ── Filtre (onglet "Toutes") ───────────────────────────────
+  activeFilter = signal<'all' | 'confirmed' | 'pending' | 'late'>('all');
+
+  filteredContribs = computed(() => {
+    const f = this.activeFilter();
+    if (f === 'all') return this.contributions();
+    if (f === 'pending') return this.contributions().filter(c =>
+      c.status === 'pending' || c.status === 'declared'
+    );
+    return this.contributions().filter(c => c.status === f);
+  });
+
+  contribStats = computed(() => {
+    const all = this.contributions();
+    return {
+      total:       all.length,
+      confirmed:   all.filter(c => c.status === 'confirmed').length,
+      declared:    all.filter(c => c.status === 'declared').length,
+      late:        all.filter(c => c.status === 'late').length,
+      totalAmount: all
+        .filter(c => c.status === 'confirmed' && c.amount)
+        .reduce((s, c) => s + (c.amount ?? 0), 0),
+    };
+  });
 
   monthLabel(c: Contribution): string {
     return new Date(c.contribution_year, c.contribution_month - 1)

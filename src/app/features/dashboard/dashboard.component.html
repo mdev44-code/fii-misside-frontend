@@ -63,11 +63,19 @@
     </div>
   }
 
-  <!-- ── Mes cotisations (style Team Collaboration) ─────────── -->
+  <!-- ── Mes cotisations ──────────────────────────────────────── -->
   <div class="card">
-    <div class="card__head">
-      <h2 class="card__title">Mes cotisations</h2>
-      <a routerLink="/contributions" class="card__action">Voir tout</a>
+
+    <!-- Onglets -->
+    <div class="card__tabs">
+      <button class="card__tab" [class.card__tab--active]="contribTab() === 'current'"
+              (click)="contribTab.set('current')">
+        Mois en cours
+      </button>
+      <button class="card__tab" [class.card__tab--active]="contribTab() === 'all'"
+              (click)="contribTab.set('all')">
+        Toutes mes cotisations
+      </button>
     </div>
 
     @if (loading()) {
@@ -77,45 +85,122 @@
 
     } @else {
 
-      <!-- Bandeau mois courant si pas de cotisation -->
-      @if (!hasCurrentMonth()) {
-        <div class="pending-banner">
-          <div class="pending-banner__icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="12" y1="8" x2="12" y2="12"/>
-              <line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
+      <!-- ════ ONGLET MOIS EN COURS ════ -->
+      @if (contribTab() === 'current') {
+
+        @if (currentMonthContrib()) {
+          @switch (currentMonthContrib()!.status) {
+            @case ('confirmed') {
+              <div class="month-status month-status--confirmed">
+                <div class="month-status__icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                </div>
+                <div class="month-status__text">
+                  <strong>Cotisation confirmée</strong> — {{ currentMonthLabel }}
+                  @if (currentMonthContrib()!.amount) {
+                    · {{ currentMonthContrib()!.amount | fcfa }}
+                  }
+                </div>
+                <span class="chip chip--confirmed">Confirmée</span>
+              </div>
+            }
+            @case ('declared') {
+              <div class="month-status month-status--declared">
+                <div class="month-status__icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                  </svg>
+                </div>
+                <div class="month-status__text">
+                  <strong>En attente de confirmation</strong> — {{ currentMonthLabel }}
+                </div>
+                <span class="chip chip--declared">Déclarée</span>
+              </div>
+            }
+          }
+        }
+
+        @if (!hasCurrentMonth()) {
+          <div class="pending-banner">
+            <div class="pending-banner__icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+            </div>
+            <span>Cotisation de <strong>{{ currentMonthLabel }}</strong> en attente</span>
           </div>
-          <span>Cotisation de <strong>{{ currentMonthLabel }}</strong> en attente</span>
-        </div>
+        }
+
       }
 
-      <!-- Liste historique -->
-      @if (contributions().length === 0 && hasCurrentMonth()) {
-        <div class="empty-state">Aucune cotisation enregistrée</div>
-      } @else {
-        <div class="contrib-list">
-          @for (c of contributions(); track c.id) {
-            <div class="contrib-item" [class.contrib-item--highlight]="isCurrentMonth(c)">
+      <!-- ════ ONGLET TOUTES MES COTISATIONS ════ -->
+      @if (contribTab() === 'all') {
 
-              <!-- Avatar mois -->
-              <div class="contrib-item__avatar" [class.contrib-item__avatar--green]="c.status === 'confirmed'">
-                {{ monthInitial(c) }}
-              </div>
-
-              <!-- Info -->
-              <div class="contrib-item__info">
-                <p class="contrib-item__month">{{ monthLabel(c) }}</p>
-                <p class="contrib-item__amount">{{ c.amount | fcfa }}</p>
-              </div>
-
-              <!-- Chip statut -->
-              <span class="chip chip--{{ c.status }}">{{ statusLabel(c.status) }}</span>
-
-            </div>
-          }
+        <!-- Stats -->
+        <div class="contrib-stats">
+          <div class="cstat">
+            <p class="cstat__val">{{ contribStats().total }}</p>
+            <p class="cstat__lbl">Total</p>
+          </div>
+          <div class="cstat cstat--green">
+            <p class="cstat__val">{{ contribStats().confirmed }}</p>
+            <p class="cstat__lbl">Confirmées</p>
+          </div>
+          <div class="cstat cstat--red">
+            <p class="cstat__val">{{ contribStats().late }}</p>
+            <p class="cstat__lbl">En retard</p>
+          </div>
         </div>
+
+        <!-- Total collecté -->
+        @if (contribStats().totalAmount > 0) {
+          <div class="total-banner">
+            Total cotisé : <strong>{{ contribStats().totalAmount | fcfa }}</strong>
+          </div>
+        }
+
+        <!-- Filtres -->
+        <div class="contrib-filters">
+          <button class="filter-btn" [class.filter-btn--active]="activeFilter() === 'all'"       (click)="activeFilter.set('all')">Tout</button>
+          <button class="filter-btn" [class.filter-btn--active]="activeFilter() === 'confirmed'" (click)="activeFilter.set('confirmed')">Confirmées</button>
+          <button class="filter-btn" [class.filter-btn--active]="activeFilter() === 'pending'"   (click)="activeFilter.set('pending')">En attente</button>
+          <button class="filter-btn" [class.filter-btn--active]="activeFilter() === 'late'"      (click)="activeFilter.set('late')">En retard</button>
+        </div>
+
+        <!-- Liste -->
+        @if (filteredContribs().length === 0) {
+          <div class="empty-state">Aucune cotisation dans cette catégorie</div>
+        } @else {
+          <div class="contrib-list">
+            @for (c of filteredContribs(); track c.id) {
+              <div class="contrib-item" [class.contrib-item--highlight]="isCurrentMonth(c)">
+                <div class="contrib-item__avatar" [class.contrib-item__avatar--green]="c.status === 'confirmed'">
+                  {{ monthInitial(c) }}
+                </div>
+                <div class="contrib-item__info">
+                  <p class="contrib-item__month">
+                    {{ monthLabel(c) }}
+                    @if (isCurrentMonth(c)) {
+                      <span class="current-badge">Ce mois</span>
+                    }
+                  </p>
+                  @if (c.amount) {
+                    <p class="contrib-item__amount">{{ c.amount | fcfa }}</p>
+                  } @else {
+                    <p class="contrib-item__amount contrib-item__amount--empty">Montant non défini</p>
+                  }
+                </div>
+                <span class="chip chip--{{ c.status }}">{{ statusLabel(c.status) }}</span>
+              </div>
+            }
+          </div>
+        }
+
       }
 
     }

@@ -279,3 +279,83 @@ export interface RegisterFromGroupRequest {
   email?: string;
   password: string;
 }
+
+// ─── FAMILLES ─────────────────────────────────────────────────────────────────
+export interface FamilyMember {
+  member_id: string;
+  full_name: string;
+  phone_number: string;
+  added_at: string;
+}
+
+export interface Family {
+  id: string;
+  name: string;
+  member_count: number;
+  members: FamilyMember[];
+  created_by_name: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateFamilyRequest {
+  name: string;
+}
+
+export interface UpdateFamilyRequest {
+  name?: string;
+}
+
+export interface AddFamilyMembersRequest {
+  member_ids: string[];
+}
+
+export interface FamilyContributionResult {
+  member_id: string;
+  member_name: string;
+  amount: number;
+  status: string;
+  note: string | null;
+}
+
+export interface FamilyContributionResponse {
+  family_id: string;
+  family_name: string;
+  total_amount: number;
+  amount_per_member: number;
+  member_count: number;
+  contribution_month: number;
+  contribution_year: number;
+  contributions: FamilyContributionResult[];
+  message: string;
+}
+
+export interface FamilyContributionRequest {
+  family_id: string;
+  total_amount: number;
+  contribution_month?: number;
+  contribution_year?: number;
+}
+
+// ─── ARCHIVES ─────────────────────────────────────────────────────────────────
+
+export type ArchiveFileType = 'image' | 'audio' | 'video' | 'document';
+
+export interface Archive {
+  id: string;
+  title: string;
+  description: string | null;
+  file_type: ArchiveFileType;
+  file_url: string;
+  original_filename: string;
+  file_size: number | null;
+  mime_type: string;
+  uploaded_by_name: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpdateArchiveRequest {
+  title?: string;
+  description?: string;
+}

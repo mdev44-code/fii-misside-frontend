@@ -119,6 +119,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/settings/settings.component').then(m => m.SettingsComponent),
       },
+      {
+        path: 'archives',
+        loadComponent: () =>
+          import('./features/archives/archives-overview/archives-overview.component')
+            .then(m => m.ArchivesOverviewComponent),
+      },
     ],
   },
 
