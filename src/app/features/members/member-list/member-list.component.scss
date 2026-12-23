@@ -7,7 +7,7 @@ $cream:    rgb(245, 240, 232);
 $ink:      #0d1a10;
 $dim:      #6b7d6f;
 $border:   rgba(35, 112, 68, 0.13);
-$mx:       clamp(1rem, 4vw, 3.5rem);
+$mx:       clamp(1rem, 4vw, 2.5rem);
 
 :host {
   display: block;
@@ -20,6 +20,10 @@ $mx:       clamp(1rem, 4vw, 3.5rem);
 // ── Page wrapper ──────────────────────────────────────────────
 .page {
   padding: calc(3.5rem + 1.25rem) $mx 5rem;
+}
+
+@media (min-width: 1024px) {
+  .page { max-width: 1100px; margin: 0 auto; }
 }
 
 // ── Header ────────────────────────────────────────────────────
@@ -342,3 +346,415 @@ $mx:       clamp(1rem, 4vw, 3.5rem);
   background-size: 400px 100%;
   animation: shimmer 1.4s infinite linear;
 }
+
+// ── Onglets ───────────────────────────────────────────────────
+.tabs {
+  display: flex;
+  background: rgba(35,112,68,0.07);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 1.5rem;
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: $dim;
+  transition: background 0.15s, color 0.15s;
+
+  &--active {
+    background: #fff;
+    color: $green;
+    box-shadow: 0 1px 4px rgba(13,26,16,0.09);
+  }
+
+  &:hover:not(.tab--active) { color: $ink; }
+}
+
+.tab__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: $green;
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 700;
+
+  .tab:not(.tab--active) & { background: $dim; }
+}
+
+// ── Toolbar familles ──────────────────────────────────────────
+.families-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+
+// ── Formulaire famille ────────────────────────────────────────
+.family-form {
+  background: rgba(255,255,255,0.7);
+  border: 1.5px solid $border;
+  border-radius: 14px;
+  padding: 1.125rem;
+  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.family-form__title {
+  font-family: 'Sora', sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: $ink;
+  margin: 0;
+}
+
+.family-form__input {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  border: 1.5px solid $border;
+  border-radius: 10px;
+  background: $cream;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.9rem;
+  color: $ink;
+  outline: none;
+  transition: border-color 0.15s;
+
+  &:focus {
+    border-color: rgba(35,112,68,0.45);
+    background: #fff;
+  }
+  &::placeholder { color: $dim; }
+}
+
+.family-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+// ── Panneau sélection membres ─────────────────────────────────
+.manage-panel {
+  background: rgba(255,255,255,0.8);
+  border: 1.5px solid $border;
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 1rem;
+  box-shadow: 0 2px 12px rgba(13,26,16,0.06);
+}
+
+.manage-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid $border;
+}
+
+.manage-panel__title {
+  font-family: 'Sora', sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: $ink;
+  margin: 0 0 2px;
+}
+
+.manage-panel__sub {
+  font-size: 0.75rem;
+  color: $dim;
+  margin: 0;
+}
+
+.icon-close {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  color: $dim;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.12s;
+  &:hover { background: $green-xl; color: $green; }
+}
+
+.member-pick-list {
+  list-style: none;
+  max-height: 260px;
+  overflow-y: auto;
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-thumb { background: $green-xl; border-radius: 4px; }
+}
+
+.member-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(35,112,68,0.07);
+  transition: background 0.12s;
+
+  &:last-child { border-bottom: none; }
+  &:hover { background: rgba(35,112,68,0.04); }
+  &--selected { background: rgba(35,112,68,0.06); }
+}
+
+.member-pick__check {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid $border;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+  background: #fff;
+  transition: background 0.12s, border-color 0.12s;
+
+  .member-pick--selected & {
+    background: $green;
+    border-color: $green;
+  }
+}
+
+.member-pick__initials {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Sora', sans-serif;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  flex-shrink: 0;
+
+  &[data-role="admin"]     { background: rgba(35,112,68,0.12); color: $green-d; }
+  &[data-role="treasurer"] { background: rgba(180,120,0,0.10); color: #7a4f00; }
+  &[data-role="manager"]   { background: rgba(30,90,180,0.10); color: #1e3a8a; }
+  &[data-role="member"]    { background: rgba(107,125,111,0.12); color: $dim; }
+}
+
+.member-pick__name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: $ink;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.manage-panel__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid $border;
+  background: rgba(35,112,68,0.03);
+}
+
+.manage-panel__count {
+  font-size: 0.8125rem;
+  color: $dim;
+  font-weight: 500;
+}
+
+.manage-panel__foot-actions { display: flex; gap: 0.5rem; }
+
+// ── Liste familles ────────────────────────────────────────────
+.families-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.family-card {
+  background: rgba(255,255,255,0.65);
+  border: 1px solid $border;
+  border-radius: 14px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: border-color 0.15s;
+
+  &:hover { border-color: rgba(35,112,68,0.25); }
+
+  &--skel {
+    height: 82px;
+    background: linear-gradient(90deg,
+      rgba(35,112,68,0.06) 25%,
+      rgba(35,112,68,0.13) 50%,
+      rgba(35,112,68,0.06) 75%
+    );
+    background-size: 400px 100%;
+    animation: shimmer 1.4s infinite linear;
+  }
+
+  &--danger {
+    border-color: rgba(180,30,30,0.25);
+    background: rgba(180,30,30,0.03);
+    gap: 0.625rem;
+  }
+}
+
+.family-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.family-card__left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.family-card__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: $green-xl;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: $green;
+}
+
+.family-card__name {
+  font-family: 'Sora', sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: $ink;
+  margin: 0 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.family-card__count {
+  font-size: 0.75rem;
+  color: $dim;
+  font-weight: 500;
+  margin: 0;
+}
+
+.family-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+}
+
+.family-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.family-card__no-members {
+  font-size: 0.8rem;
+  color: $dim;
+  font-style: italic;
+  margin: 0;
+}
+
+.family-card__delete-msg {
+  font-size: 0.875rem;
+  color: $ink;
+  margin: 0;
+  line-height: 1.5;
+  strong { color: rgb(180,30,30); }
+}
+
+.family-card__delete-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+// ── Chips membres ─────────────────────────────────────────────
+.member-chip {
+  display: inline-flex;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: $green-xl;
+  color: $green-d;
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  &--more { background: rgba(107,125,111,0.10); color: $dim; }
+}
+
+// ── Boutons icônes ────────────────────────────────────────────
+.icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: none;
+  background: $green-xl;
+  color: $green;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s, transform 0.1s;
+
+  &:hover { background: rgba(35,112,68,0.16); }
+  &:active { transform: scale(0.93); }
+
+  &--danger {
+    background: rgba(180,30,30,0.08);
+    color: rgb(180,30,30);
+    &:hover { background: rgba(180,30,30,0.14); }
+  }
+}
+
+// ── Bouton danger ─────────────────────────────────────────────
+.action-btn--danger {
+  color: rgb(180,30,30);
+  background: rgba(180,30,30,0.08);
+  border: 1.5px solid rgba(180,30,30,0.2);
+  &:hover { background: rgba(180,30,30,0.14); }
+}
+
+// ── Spinner ───────────────────────────────────────────────────
+.spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(255,255,255,0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
