@@ -5,19 +5,8 @@ import {ActivatedRoute, Router, RouterLink} from "@angular/router";
 import {ToastService} from "../../../core/services/toast.service";
 import {NgOptimizedImage} from "@angular/common";
 import {GroupInviteValidationResponse} from "../../../shared/models";
-
-export interface Country {
-  code: string;
-  iso: string;
-  name: string;
-  flag: string;
-  localDigits: number;
-}
-
-export const ALLOWED_COUNTRIES: Country[] = [
-  { code: '+221', iso: 'SN', name: 'Sénégal', flag: '🇸🇳', localDigits: 9 },
-  { code: '+224', iso: 'GN', name: 'Guinée',  flag: '🇬🇳', localDigits: 9 },
-];
+import {PhoneInputComponent} from "../../../shared/components/phone-input/phone-input.component";
+import {phoneValidator} from "../../../shared/utils/phone.util";
 
 // ── Validateurs ──────────────────────────────────────────────────────────────
 
@@ -27,32 +16,6 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
   return password && confirm && password !== confirm
     ? { passwordMismatch: true }
     : null;
-}
-
-/**
- * Valide les chiffres locaux saisis par l'utilisateur.
- * L'indicatif est géré par le sélecteur séparé — on n'en tient pas compte ici.
- */
-function phoneLocalValidator(control: AbstractControl): ValidationErrors | null {
-  const raw: string = (control.value ?? '').trim();
-  if (!raw) return null;
-
-  const cleaned = raw.replace(/[\s\-]/g, '');
-
-  // L'utilisateur a tapé un numéro complet avec indicatif
-  if (cleaned.startsWith('+')) {
-    const allowed = ['+221', '+224'];
-    if (!allowed.some(c => cleaned.startsWith(c))) return { phoneCountry: true };
-    const digits = cleaned.slice(4);
-    if (!/^\d+$/.test(digits)) return { phoneFormat: true };
-    if (digits.length < 7 || digits.length > 10) return { phoneLength: true };
-    return null;
-  }
-
-  // Chiffres locaux uniquement
-  if (!/^\d+$/.test(cleaned)) return { phoneFormat: true };
-  if (cleaned.length < 7 || cleaned.length > 10) return { phoneLength: true };
-  return null;
 }
 
 function optionalEmailValidator(control: AbstractControl): ValidationErrors | null {
@@ -67,7 +30,8 @@ function optionalEmailValidator(control: AbstractControl): ValidationErrors | nu
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    NgOptimizedImage
+    NgOptimizedImage,
+    PhoneInputComponent
   ],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss'
@@ -95,14 +59,10 @@ export class RegisterComponent implements OnInit {
 
   totalSteps = computed(() => 3);
 
-  countries           = ALLOWED_COUNTRIES;
-  selectedCountry     = signal<Country>(ALLOWED_COUNTRIES[0]);
-  showCountryDropdown = signal(false);
-
   form = this.fb.group(
     {
       full_name:       ['', [Validators.required, Validators.minLength(2)]],
-      phone_number:    ['', [Validators.required, phoneLocalValidator]],
+      phone_number:    ['', [Validators.required, phoneValidator()]],
       email:           ['', [optionalEmailValidator]],
       password:        ['', [Validators.required, Validators.minLength(8)]],
       confirmPassword: ['', Validators.required],
@@ -141,32 +101,6 @@ export class RegisterComponent implements OnInit {
     });
   }
 
-  // ── Sélecteur pays ───────────────────────────────────────────────────────
-  selectCountry(country: Country): void {
-    this.selectedCountry.set(country);
-    this.showCountryDropdown.set(false);
-    this.form.get('phone_number')?.updateValueAndValidity();
-  }
-
-  toggleCountryDropdown(event: Event): void {
-    event.stopPropagation();
-    this.showCountryDropdown.update(v => !v);
-  }
-
-  closeDropdown(): void {
-    this.showCountryDropdown.set(false);
-  }
-
-  buildFullPhone(localNumber: string): string {
-    const cleaned = localNumber.trim().replace(/[\s\-]/g, '');
-    if (cleaned.startsWith('+')) return cleaned;
-    return `${this.selectedCountry().code}${cleaned}`;
-  }
-
-  get phonePlaceholder(): string {
-    return this.selectedCountry().iso === 'SN' ? '77 123 45 67' : '62 123 45 67';
-  }
-
   // ── Validation ───────────────────────────────────────────────────────────
   isInvalid(field: string): boolean {
     const ctrl = this.form.get(field);
@@ -177,9 +111,7 @@ export class RegisterComponent implements OnInit {
     const ctrl = this.form.get('phone_number');
     if (!ctrl?.errors) return '';
     if (ctrl.errors['required'])     return 'Le numéro de téléphone est obligatoire';
-    if (ctrl.errors['phoneCountry']) return 'Sélectionnez Sénégal (+221) ou Guinée (+224)';
-    if (ctrl.errors['phoneFormat'])  return 'Chiffres uniquement';
-    if (ctrl.errors['phoneLength'])  return `Entrez ${this.selectedCountry().localDigits} chiffres (ex: ${this.phonePlaceholder.replace(/\s/g, '')})`;
+    if (ctrl.errors['phoneInvalid']) return 'Numéro invalide pour le pays sélectionné';
     return 'Numéro invalide';
   }
 
@@ -240,11 +172,10 @@ export class RegisterComponent implements OnInit {
     this.errorMessage.set(false);
 
     const { full_name, phone_number, email, password } = this.form.getRawValue();
-    const fullPhone = this.buildFullPhone(phone_number!);
 
     const commonPayload: Record<string, string> = {
       full_name: full_name!,
-      phone_number: fullPhone,
+      phone_number: phone_number!,
       password: password!,
     };
     if (email?.trim()) commonPayload['email'] = email.trim().toLowerCase();

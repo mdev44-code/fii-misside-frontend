@@ -1,0 +1,93 @@
+// Styles encapsulés (dupliqués du sélecteur d'indicatif de register) —
+// aucun style global, l'apparence reste alignée sur le design system existant.
+
+.phone-wrap {
+  display: flex;
+  align-items: stretch;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: visible;
+  background: #F7F8FA;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &:focus-within {
+    border-color: #1b6e4c;
+    box-shadow: 0 0 0 3px rgba(27, 110, 76, 0.1);
+    background: white;
+  }
+
+  &--invalid {
+    border-color: #dc2626;
+    background: #fef2f2;
+  }
+}
+
+.country-selector {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px 0 12px;
+  cursor: pointer;
+  border-right: 1.5px solid #e5e7eb;
+  background: rgba(0, 0, 0, 0.02);
+  border-radius: 8px 0 0 8px;
+  user-select: none;
+  min-width: 88px;
+  flex-shrink: 0;
+
+  &:hover { background: rgba(27, 110, 76, 0.04); }
+}
+
+.country-selector__flag  { font-size: 1.125rem; line-height: 1; }
+.country-selector__code  { font-size: 0.8125rem; font-weight: 600; color: #374151; white-space: nowrap; }
+.country-selector__arrow { color: #9ca3af; flex-shrink: 0; }
+
+.country-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -1px;
+  z-index: 100;
+  background: white;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  min-width: 190px;
+}
+
+.country-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s;
+
+  &:hover { background: rgba(27, 110, 76, 0.06); }
+  &--active { background: rgba(27, 110, 76, 0.10); }
+}
+
+.country-option__flag { font-size: 1.125rem; }
+.country-option__name { font-size: 0.875rem; font-weight: 500; color: #111827; flex: 1; }
+.country-option__code { font-size: 0.8125rem; color: #6b7280; }
+
+.phone-input {
+  flex: 1;
+  height: 46px;
+  padding: 0 1rem;
+  font-size: 0.9375rem;
+  color: #111827;
+  background: transparent;
+  border: none;
+  outline: none;
+  min-width: 0;
+  width: 100%;
+
+  &::placeholder { color: #9ca3af; }
+  &:disabled { color: #9ca3af; cursor: not-allowed; }
+}

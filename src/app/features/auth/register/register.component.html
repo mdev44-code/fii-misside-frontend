@@ -1,4 +1,4 @@
-<div class="auth-shell" (click)="closeDropdown()">
+<div class="auth-shell">
   <div class="auth-bg">
     <div class="auth-bg__pattern"></div>
     <div class="auth-bg__glow auth-bg__glow--gold"></div>
@@ -112,53 +112,20 @@
           @if (currentStep() === 2) {
             <div class="step-panel step-panel--enter">
 
-              <!-- Téléphone avec sélecteur pays -->
+              <!-- Téléphone avec sélecteur pays (composant partagé) -->
               <div class="form-group" [class.form-group--error]="isInvalid('phone_number')">
                 <label class="form-label" for="phone_number">
                   Numéro de téléphone <span class="req">*</span>
                 </label>
-                <div class="phone-wrap" [class.phone-wrap--invalid]="isInvalid('phone_number')">
-
-                  <!-- Sélecteur indicatif -->
-                  <div class="country-selector" (click)="toggleCountryDropdown($event)">
-                    <span class="country-selector__flag">{{ selectedCountry().flag }}</span>
-                    <span class="country-selector__code">{{ selectedCountry().code }}</span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="country-selector__arrow">
-                      <polyline points="6 9 12 15 18 9"/>
-                    </svg>
-
-                    @if (showCountryDropdown()) {
-                      <div class="country-dropdown" (click)="$event.stopPropagation()">
-                        @for (country of countries; track country.iso) {
-                          <button
-                            type="button"
-                            class="country-option"
-                            [class.country-option--active]="selectedCountry().iso === country.iso"
-                            (click)="selectCountry(country)"
-                          >
-                            <span class="country-option__flag">{{ country.flag }}</span>
-                            <span class="country-option__name">{{ country.name }}</span>
-                            <span class="country-option__code">{{ country.code }}</span>
-                          </button>
-                        }
-                      </div>
-                    }
-                  </div>
-
-                  <!-- Numéro local -->
-                  <input
-                    id="phone_number" type="tel"
-                    class="form-input phone-input"
-                    [class.is-invalid]="isInvalid('phone_number')"
-                    formControlName="phone_number"
-                    [placeholder]="phonePlaceholder"
-                    autocomplete="tel-national"
-                  />
-                </div>
+                <app-phone-input
+                  inputId="phone_number"
+                  formControlName="phone_number"
+                  [invalid]="isInvalid('phone_number')"
+                ></app-phone-input>
                 @if (isInvalid('phone_number')) {
                   <span class="form-error">{{ getPhoneError() }}</span>
                 } @else {
-                  <span class="form-hint">Le numéro sera enregistré comme {{ selectedCountry().code }} + votre saisie</span>
+                  <span class="form-hint">Le numéro sera enregistré au format international.</span>
                 }
               </div>
 
