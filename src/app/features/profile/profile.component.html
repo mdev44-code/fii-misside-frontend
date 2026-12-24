@@ -34,7 +34,7 @@
     <div class="profile-hero__info">
       <h1 class="profile-hero__name">{{ auth.user()?.full_name }}</h1>
       <span class="role-badge role-badge--{{ auth.user()?.role }}">{{ roleLabel(auth.user()?.role ?? '') }}</span>
-      <p class="profile-hero__phone">{{ auth.user()?.phone_number }}</p>
+      <p class="profile-hero__phone">{{ auth.user()?.phone_number | phone }}</p>
     </div>
   </div>
 

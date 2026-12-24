@@ -4,6 +4,7 @@ import {AuthService} from "../../../core/auth/auth.service";
 import {catchError, of} from "rxjs";
 import {BottomNavComponent} from "../../../shared/components/bottom-nav/bottom-nav.component";
 import {FcfaPipe} from "../../../shared/pipes/fcfa.pipe";
+import {PhonePipe} from "../../../shared/pipes/phone.pipe";
 import {NavbarComponent} from "../../../shared/components/navbar/navbar.component";
 import {RouterLink} from "@angular/router";
 
@@ -42,6 +43,7 @@ interface MonthlyReport {
   imports: [
     BottomNavComponent,
     FcfaPipe,
+    PhonePipe,
     NavbarComponent,
     RouterLink
   ],

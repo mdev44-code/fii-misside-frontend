@@ -5,6 +5,7 @@ import {RouterLink} from "@angular/router";
 import {NavbarComponent} from "../../shared/components/navbar/navbar.component";
 import {BottomNavComponent} from "../../shared/components/bottom-nav/bottom-nav.component";
 import {PhoneInputComponent} from "../../shared/components/phone-input/phone-input.component";
+import {PhonePipe} from "../../shared/pipes/phone.pipe";
 import {ApiService} from "../../core/services/api.service";
 import {HttpClient, HttpHeaders} from "@angular/common/http";
 import {ToastService} from "../../core/services/toast.service";
@@ -17,7 +18,7 @@ import {phoneValidator} from "../../shared/utils/phone.util";
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, NavbarComponent, BottomNavComponent, NgOptimizedImage, PhoneInputComponent],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, NavbarComponent, BottomNavComponent, NgOptimizedImage, PhoneInputComponent, PhonePipe],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss'
 })

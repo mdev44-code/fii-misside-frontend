@@ -79,7 +79,7 @@
               </div>
               <div class="poste-card__info">
                 <p class="poste-card__name">{{ poste.member.full_name }}</p>
-                <p class="poste-card__phone">{{ poste.member.phone_number }}</p>
+                <p class="poste-card__phone">{{ poste.member.phone_number | phone }}</p>
               </div>
               <svg class="poste-card__arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="9 18 15 12 9 6"/>
@@ -208,7 +208,7 @@
                   </div>
                   <div class="dropdown__option-info">
                     <span class="dropdown__option-name">{{ m.full_name }}</span>
-                    <span class="dropdown__option-phone">{{ m.phone_number }}</span>
+                    <span class="dropdown__option-phone">{{ m.phone_number | phone }}</span>
                   </div>
                   @if (selectedMemberId() === m.id) {
                     <svg class="dropdown__check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">

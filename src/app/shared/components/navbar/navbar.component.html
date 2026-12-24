@@ -194,7 +194,7 @@
               </div>
               <div class="dropdown__user-info">
                 <p class="dropdown__name">{{ auth.user()?.full_name }}</p>
-                <p class="dropdown__email">{{ auth.user()?.email ?? auth.user()?.phone_number }}</p>
+                <p class="dropdown__email">{{ auth.user()?.email ?? (auth.user()?.phone_number | phone) }}</p>
               </div>
             </div>
 

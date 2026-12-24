@@ -9,11 +9,12 @@ import {NavbarComponent} from "../../../shared/components/navbar/navbar.componen
 import {BottomNavComponent} from "../../../shared/components/bottom-nav/bottom-nav.component";
 import {ToastService} from "../../../core/services/toast.service";
 import {EditMemberModalComponent} from "../edit-member-modal/edit-member-modal.component";
+import {PhonePipe} from "../../../shared/pipes/phone.pipe";
 
 @Component({
   selector: 'app-member-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink, NavbarComponent, BottomNavComponent, EditMemberModalComponent],
+  imports: [CommonModule, RouterLink, NavbarComponent, BottomNavComponent, EditMemberModalComponent, PhonePipe],
   templateUrl: './member-detail.component.html',
   styleUrl: './member-detail.component.scss'
 })

@@ -7,6 +7,7 @@ import {BottomNavComponent} from "../../../shared/components/bottom-nav/bottom-n
 import {AuthService} from "../../../core/auth/auth.service";
 import {RouterLink} from "@angular/router";
 import {ToastService} from "../../../core/services/toast.service";
+import {PhonePipe} from "../../../shared/pipes/phone.pipe";
 
 type Tab = 'members' | 'families';
 
@@ -17,6 +18,7 @@ type Tab = 'members' | 'families';
     NavbarComponent,
     BottomNavComponent,
     RouterLink,
+    PhonePipe,
   ],
   templateUrl: './member-list.component.html',
   styleUrl: './member-list.component.scss'

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ApiService } from '../../../core/services/api.service';
+import { PhonePipe } from '../../pipes/phone.pipe';
 
 export interface BroadcastNotification {
   id: string;
@@ -17,7 +18,7 @@ export interface BroadcastNotification {
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, PhonePipe],
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.scss',
 })

@@ -4,11 +4,12 @@ import {FormsModule} from '@angular/forms';
 import {Member, MemberStatus, Role} from "../../../shared/models";
 import {ApiService} from "../../../core/services/api.service";
 import {ToastService} from "../../../core/services/toast.service";
+import {PhonePipe} from "../../../shared/pipes/phone.pipe";
 
 @Component({
   selector: 'app-edit-member-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PhonePipe],
   templateUrl: './edit-member-modal.component.html',
   styleUrl: './edit-member-modal.component.scss'
 })

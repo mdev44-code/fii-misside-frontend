@@ -5,6 +5,7 @@ import {ActivatedRoute, Router, RouterLink} from "@angular/router";
 import {NavbarComponent} from "../../../shared/components/navbar/navbar.component";
 import {BottomNavComponent} from "../../../shared/components/bottom-nav/bottom-nav.component";
 import {FcfaPipe} from "../../../shared/pipes/fcfa.pipe";
+import {PhonePipe} from "../../../shared/pipes/phone.pipe";
 import {ApiService} from "../../../core/services/api.service";
 import {ToastService} from "../../../core/services/toast.service";
 import {Member, Project, Family, FamilyContributionResponse} from "../../../shared/models";
@@ -15,7 +16,7 @@ type ActionTab = 'deposit' | 'expense' | 'initialize';
 @Component({
   selector: 'app-treasurer-actions',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, NavbarComponent, BottomNavComponent, FcfaPipe],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, NavbarComponent, BottomNavComponent, FcfaPipe, PhonePipe],
   templateUrl: './treasurer-actions.component.html',
   styleUrl: './treasurer-actions.component.scss'
 })
