@@ -68,7 +68,7 @@
               <div class="custom-select__trigger">
                 <svg class="custom-select__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 <span [class.custom-select__placeholder]="!selectedMember()">
-                {{ selectedMember() ? selectedMember()!.full_name + ' — ' + selectedMember()!.phone_number : 'Sélectionner un membre…' }}
+                {{ selectedMember() ? (selectedMember()!.full_name + ' — ' + (selectedMember()!.phone_number | phone)) : 'Sélectionner un membre…' }}
               </span>
                 <svg class="custom-select__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
               </div>
@@ -79,7 +79,7 @@
                       <div class="option-avatar">{{ initials(m.full_name) }}</div>
                       <div>
                         <p class="option-name">{{ m.full_name }}</p>
-                        <p class="option-sub">{{ m.phone_number }}</p>
+                        <p class="option-sub">{{ m.phone_number | phone }}</p>
                       </div>
                       @if (selectedMember()?.id === m.id) {
                         <svg class="option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>

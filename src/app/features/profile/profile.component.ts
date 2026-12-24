@@ -4,6 +4,8 @@ import {FormBuilder, ReactiveFormsModule, Validators} from "@angular/forms";
 import {RouterLink} from "@angular/router";
 import {NavbarComponent} from "../../shared/components/navbar/navbar.component";
 import {BottomNavComponent} from "../../shared/components/bottom-nav/bottom-nav.component";
+import {PhoneInputComponent} from "../../shared/components/phone-input/phone-input.component";
+import {PhonePipe} from "../../shared/pipes/phone.pipe";
 import {ApiService} from "../../core/services/api.service";
 import {HttpClient, HttpHeaders} from "@angular/common/http";
 import {ToastService} from "../../core/services/toast.service";
@@ -11,11 +13,12 @@ import {AuthService} from "../../core/auth/auth.service";
 import {Member} from "../../shared/models";
 import {catchError, of} from "rxjs";
 import {environment} from "../../../environments/environment";
+import {phoneValidator} from "../../shared/utils/phone.util";
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, NavbarComponent, BottomNavComponent, NgOptimizedImage],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, NavbarComponent, BottomNavComponent, NgOptimizedImage, PhoneInputComponent, PhonePipe],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss'
 })
@@ -44,7 +47,7 @@ export class ProfileComponent implements OnInit {
   profileForm = this.fb.nonNullable.group({
     full_name:    ['', [Validators.required, Validators.minLength(2)]],
     email:        [''],
-    phone_number: ['', [Validators.required]],
+    phone_number: ['', [Validators.required, phoneValidator()]],
   });
 
   passwordForm = this.fb.nonNullable.group({
@@ -164,7 +167,7 @@ export class ProfileComponent implements OnInit {
     this.profileError.set('');
 
     const { full_name, email, phone_number } = this.profileForm.getRawValue();
-    const body: Record<string, string> = { full_name, phone_number };
+    const body: Record<string, string> = { full_name: full_name.trim(), phone_number };
     if (email.trim()) body['email'] = email.trim();
 
     this.api.patch<Member>('/members/me', body).subscribe({
@@ -174,7 +177,14 @@ export class ProfileComponent implements OnInit {
         this.savingProfile.set(false);
       },
       error: (err) => {
-        this.profileError.set(err?.error?.message ?? 'Une erreur est survenue.');
+        // Pour 400/422 (validation backend sur le numéro, etc.), on remonte
+        // le message français du backend si fourni ; sinon message générique.
+        const status = err?.status;
+        const backendMsg = err?.error?.message ?? err?.error?.detail;
+        const fallback = (status === 400 || status === 422)
+          ? 'Numéro ou informations invalides.'
+          : 'Une erreur est survenue.';
+        this.profileError.set(backendMsg ?? fallback);
         this.savingProfile.set(false);
       },
     });

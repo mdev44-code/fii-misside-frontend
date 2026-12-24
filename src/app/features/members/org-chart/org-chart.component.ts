@@ -9,6 +9,7 @@ import {catchError, forkJoin, of} from "rxjs";
 import {ToastService} from "../../../core/services/toast.service";
 import {AuthService} from "../../../core/auth/auth.service";
 import {FormsModule} from "@angular/forms";
+import {PhonePipe} from "../../../shared/pipes/phone.pipe";
 
 // ── Interfaces locales (réponse API /postes) ─────────────────────────────────
 
@@ -38,7 +39,7 @@ interface OrgChartPostes {
 @Component({
   selector: 'app-org-chart',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, NavbarComponent, BottomNavComponent],
+  imports: [CommonModule, RouterLink, FormsModule, NavbarComponent, BottomNavComponent, PhonePipe],
   templateUrl: './org-chart.component.html',
   styleUrl: './org-chart.component.scss'
 })

@@ -1,0 +1,41 @@
+<div class="phone-wrap" [class.phone-wrap--invalid]="invalid">
+
+  <div class="country-selector" (click)="toggleDropdown($event)">
+    <span class="country-selector__flag">{{ selected().flag }}</span>
+    <span class="country-selector__code">{{ selected().code }}</span>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="country-selector__arrow">
+      <polyline points="6 9 12 15 18 9"/>
+    </svg>
+
+    @if (showDropdown()) {
+      <div class="country-dropdown" (click)="$event.stopPropagation()">
+        @for (country of countries; track country.iso) {
+          <button
+            type="button"
+            class="country-option"
+            [class.country-option--active]="selected().iso === country.iso"
+            (click)="selectCountry(country, $event)"
+          >
+            <span class="country-option__flag">{{ country.flag }}</span>
+            <span class="country-option__name">{{ country.name }}</span>
+            <span class="country-option__code">{{ country.code }}</span>
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <input
+    [id]="inputId"
+    type="tel"
+    class="phone-input"
+    [class.is-invalid]="invalid"
+    [value]="display()"
+    [placeholder]="placeholder()"
+    [attr.autocomplete]="autocomplete"
+    [disabled]="disabled()"
+    (input)="onInput($event)"
+    (blur)="onBlur()"
+    inputmode="tel"
+  />
+</div>

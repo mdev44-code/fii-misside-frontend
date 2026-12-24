@@ -117,7 +117,7 @@
             </div>
             <div class="member-row__info">
               <p class="member-row__name">{{ m.full_name }}</p>
-              <p class="member-row__phone">{{ m.phone_number }}</p>
+              <p class="member-row__phone">{{ m.phone_number | phone }}</p>
             </div>
             <div class="member-row__right">
               @if (m.amount) {
