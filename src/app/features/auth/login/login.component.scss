@@ -160,48 +160,6 @@ $error-bg:  #FEF2F2;
   margin-bottom: 1.75rem;
 }
 
-// ── Onglets ──────────────────────────────────────────────────
-.tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: $white;
-  border: 1.5px solid $gray-200;
-  border-radius: 12px;
-  padding: 4px;
-  gap: 4px;
-  margin-bottom: 1.5rem;
-}
-
-.tab {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  height: 42px;
-  border: none;
-  border-radius: 9px;
-  background: transparent;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: $gray-400;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-
-  &:hover:not(.tab--active) {
-    background: rgba(26,92,53,.06);
-    color: $green-500;
-  }
-
-  &--active {
-    background: $green-700;
-    color: $white;
-    font-weight: 600;
-    box-shadow: 0 2px 8px rgba(26,92,53,.3);
-  }
-}
-
 // ── Champs — même largeur garantie ──────────────────────────
 .form-body {
   display: flex;
@@ -468,14 +426,6 @@ $error-bg:  #FEF2F2;
     font-size: 0.875rem;
     text-align: center;
     margin-bottom: 1.75rem;
-  }
-
-  .tabs {
-    margin-bottom: 1.5rem;
-  }
-
-  .tab {
-    height: 46px;
   }
 
   .field-input {
