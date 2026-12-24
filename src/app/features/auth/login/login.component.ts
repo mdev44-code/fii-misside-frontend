@@ -4,22 +4,14 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../../core/services/toast.service';
 
-type LoginTab = 'phone' | 'email';
-
-// ── Validateurs custom ────────────────────────────────────────
-function phoneValidator(control: AbstractControl): ValidationErrors | null {
-  const val = (control.value ?? '').trim().replace(/\s/g, '');
-  if (!val) return null; // laissé à `required`
-  // Doit commencer par + et contenir uniquement des chiffres après
+// ── Validateur combiné téléphone OU email ─────────────────────
+function identifierValidator(control: AbstractControl): ValidationErrors | null {
+  const raw = (control.value ?? '').trim();
+  if (!raw) return null; // laissé à `required`
+  const val = raw.replace(/\s/g, '');
   const isPhone = /^\+\d{8,15}$/.test(val);
-  return isPhone ? null : { invalidPhone: true };
-}
-
-function emailValidator(control: AbstractControl): ValidationErrors | null {
-  const val = (control.value ?? '').trim();
-  if (!val) return null;
-  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
-  return isEmail ? null : { invalidEmail: true };
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw);
+  return (isPhone || isEmail) ? null : { invalidIdentifier: true };
 }
 
 @Component({
@@ -39,10 +31,9 @@ export class LoginComponent implements OnInit {
   loading      = signal(false);
   showPassword = signal(false);
   errorMessage = signal('');
-  activeTab    = signal<LoginTab>('phone');
 
   form = this.fb.nonNullable.group({
-    identifier: ['', [Validators.required, phoneValidator]],
+    identifier: ['', [Validators.required, identifierValidator]],
     password:   ['', [Validators.required]],
   });
 
@@ -50,28 +41,8 @@ export class LoginComponent implements OnInit {
     setTimeout(() => this.mounted.set(true), 60);
   }
 
-  switchTab(tab: LoginTab) {
-    this.activeTab.set(tab);
-    this.errorMessage.set('');
-
-    const ctrl = this.form.get('identifier')!;
-    ctrl.reset('');
-
-    // Met à jour le validateur selon l'onglet
-    if (tab === 'phone') {
-      ctrl.setValidators([Validators.required, phoneValidator]);
-    } else {
-      ctrl.setValidators([Validators.required, emailValidator]);
-    }
-    ctrl.updateValueAndValidity();
-  }
-
-  get placeholderText(): string {
-    return this.activeTab() === 'phone' ? '+221 77 000 00 00' : 'exemple@email.com';
-  }
-
-  get identifierType(): string {
-    return this.activeTab() === 'phone' ? 'tel' : 'email';
+  get isEmailInput(): boolean {
+    return (this.form.get('identifier')?.value ?? '').trim().includes('@');
   }
 
   isInvalid(field: 'identifier' | 'password'): boolean {
@@ -79,13 +50,11 @@ export class LoginComponent implements OnInit {
     return !!(ctrl?.invalid && ctrl?.touched);
   }
 
-  // Message d'erreur contextuel
   identifierError(): string {
     const ctrl = this.form.get('identifier');
     if (!ctrl?.touched || !ctrl?.invalid) return '';
-    if (ctrl.hasError('required'))     return 'Ce champ est obligatoire';
-    if (ctrl.hasError('invalidPhone')) return 'Format invalide. Exemple : +221771234567';
-    if (ctrl.hasError('invalidEmail')) return 'Adresse email invalide';
+    if (ctrl.hasError('required'))           return 'Ce champ est obligatoire';
+    if (ctrl.hasError('invalidIdentifier'))  return 'Entrez un numéro (+221…) ou une adresse email valide';
     return 'Valeur incorrecte';
   }
 
@@ -95,7 +64,11 @@ export class LoginComponent implements OnInit {
     this.errorMessage.set('');
     const { identifier, password } = this.form.getRawValue();
 
-    this.auth.login({ identifier: identifier.trim(), password }).subscribe({
+    const normalizedIdentifier = identifier.includes('@')
+      ? identifier.trim()
+      : identifier.replace(/[\s\u00A0]/g, '');
+
+    this.auth.login({ identifier: normalizedIdentifier, password }).subscribe({
       next: () => {
         this.toast.success('Connexion réussie. Bienvenue !');
         this.router.navigate(['/']);
