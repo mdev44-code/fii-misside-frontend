@@ -3,15 +3,18 @@ import { FormBuilder, ReactiveFormsModule, Validators, AbstractControl, Validati
 import { AuthService } from '../../../core/auth/auth.service';
 import { Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../../core/services/toast.service';
+import { toCanonicalPhone } from '../../../shared/utils/phone.util';
 
 // ── Validateur combiné téléphone OU email ─────────────────────
+// Email : regex locale. Téléphone : passe par libphonenumber-js (défaut SN),
+// un numéro sans « + » n'est accepté que pour le pays par défaut.
 function identifierValidator(control: AbstractControl): ValidationErrors | null {
   const raw = (control.value ?? '').trim();
   if (!raw) return null; // laissé à `required`
-  const val = raw.replace(/\s/g, '');
-  const isPhone = /^\+\d{8,15}$/.test(val);
-  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw);
-  return (isPhone || isEmail) ? null : { invalidIdentifier: true };
+  if (raw.includes('@')) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw) ? null : { invalidIdentifier: true };
+  }
+  return toCanonicalPhone(raw) ? null : { invalidIdentifier: true };
 }
 
 @Component({
@@ -54,7 +57,7 @@ export class LoginComponent implements OnInit {
     const ctrl = this.form.get('identifier');
     if (!ctrl?.touched || !ctrl?.invalid) return '';
     if (ctrl.hasError('required'))           return 'Ce champ est obligatoire';
-    if (ctrl.hasError('invalidIdentifier'))  return 'Entrez un numéro (+221…) ou une adresse email valide';
+    if (ctrl.hasError('invalidIdentifier'))  return 'Entrez un numéro (ex. 77 123 45 67, ou +224… pour la Guinée) ou une adresse email valide';
     return 'Valeur incorrecte';
   }
 
@@ -66,7 +69,7 @@ export class LoginComponent implements OnInit {
 
     const normalizedIdentifier = identifier.includes('@')
       ? identifier.trim()
-      : identifier.replace(/[\s\u00A0]/g, '');
+      : (toCanonicalPhone(identifier) ?? identifier.trim());
 
     this.auth.login({ identifier: normalizedIdentifier, password }).subscribe({
       next: () => {
