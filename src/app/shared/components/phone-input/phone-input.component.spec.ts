@@ -37,29 +37,29 @@ describe('PhoneInputComponent', () => {
   });
 
   it('émet l\'E.164 canonique via onChange quand la saisie est valide', () => {
-    let emitted: string | null = null;
-    component.registerOnChange(v => emitted = v);
+    const emitted: string[] = [];
+    component.registerOnChange(v => emitted.push(v));
 
     component.onInput({ target: { value: '771234567' } } as any);
-    expect(emitted).toBe('+221771234567');
+    expect(emitted[emitted.length - 1]).toBe('+221771234567');
   });
 
   it('émet une chaîne vide quand la saisie est incomplète', () => {
-    let emitted: string | null = null;
-    component.registerOnChange(v => emitted = v);
+    const emitted: string[] = [];
+    component.registerOnChange(v => emitted.push(v));
 
     component.onInput({ target: { value: '77' } } as any);
-    expect(emitted).toBe('');
+    expect(emitted[emitted.length - 1]).toBe('');
   });
 
   it('change de pays et ré-émet', () => {
-    let emitted: string | null = null;
-    component.registerOnChange(v => emitted = v);
+    const emitted: string[] = [];
+    component.registerOnChange(v => emitted.push(v));
     component.writeValue('+221771234567');
 
     component.selectCountry(component.countries.find(c => c.iso === 'GN')!, new Event('click'));
     // Sans numéro GN valide → vide
-    expect(emitted === '' || emitted === null).toBeTrue();
+    expect(emitted[emitted.length - 1] ?? '').toBe('');
   });
 
   it('respecte setDisabledState', () => {
@@ -68,8 +68,8 @@ describe('PhoneInputComponent', () => {
   });
 
   it('s\'intègre à un FormControl', () => {
-    const fc = new FormControl('');
-    component.registerOnChange(v => fc.setValue(v, { emitEvent: false }));
+    const fc = new FormControl<string>('', { nonNullable: true });
+    component.registerOnChange((v: string) => fc.setValue(v, { emitEvent: false }));
     component.onInput({ target: { value: '77 123 45 67' } } as any);
     expect(fc.value).toBe('+221771234567');
   });
