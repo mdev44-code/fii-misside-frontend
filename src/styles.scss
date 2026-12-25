@@ -44,3 +44,26 @@ app-root {
   min-height: 100dvh;
   background: rgb(245, 240, 232);
 }
+
+// ── Mobile : empêche le zoom automatique de Safari iOS au focus ────────────
+// Tout champ saisissable en dessous de 16px déclenche le zoom. On force 16px
+// sur mobile uniquement, les hauteurs/paddings restent intacts. !important
+// pour vaincre la spécificité des styles de composants Angular (encapsulation
+// par attribut), sans toucher chaque fichier SCSS.
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  // ── Mobile : garantit que la bottom-nav flottante ne cache ni le dernier
+  // bouton, ni le safe-area iOS. 3,75rem (hauteur) + 1,125rem (offset bas)
+  // + 1rem de respiration + safe-area. !important pour couvrir la
+  // spécificité des styles de composants (sans toucher 16 fichiers SCSS).
+  .page,
+  .dash,
+  .settings-page {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}

@@ -34,6 +34,12 @@ $radius:   14px;
   justify-content: space-between;
   gap: 0.75rem;
   margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+
+  // Si le bouton passe sous le titre sur petit écran, il reste à droite.
+  @media (max-width: 479px) {
+    .btn-add { margin-left: auto; }
+  }
 }
 
 .page-title {

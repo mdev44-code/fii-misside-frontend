@@ -209,6 +209,10 @@ $border:   rgba(35, 112, 68, 0.13);
   padding: 0.875rem 1.125rem;
   border-bottom: 1px solid $border;
   &:last-child { border-bottom: none; }
+
+  // Le bloc texte (label + valeur) doit pouvoir rétrécir pour éviter
+  // qu'un e-mail long force la ligne à déborder.
+  > div:not(.info-row__icon) { flex: 1; min-width: 0; }
 }
 
 .info-row__icon {
@@ -226,6 +230,8 @@ $border:   rgba(35, 112, 68, 0.13);
 .info-row__value {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 0.9375rem; font-weight: 600; color: $ink;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .status-chip {
@@ -293,6 +299,8 @@ $border:   rgba(35, 112, 68, 0.13);
   text-align: center;
   animation: slideUp 0.25s cubic-bezier(0.32, 0.72, 0, 1);
   font-family: 'Plus Jakarta Sans', sans-serif;
+  max-height: 92dvh;
+  overflow-y: auto;
 
   @media (min-width: 640px) { border-radius: 20px; }
 }

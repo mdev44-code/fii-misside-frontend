@@ -1339,8 +1339,9 @@ $brown:    #7c2d12;
     gap: 0.75rem;
   }
 
+  // Bouton collé à droite dès qu'il passe sous le titre.
   .btn-new {
-    align-self: flex-start;
+    align-self: flex-end;
   }
 
   // Cartes un peu plus étroites : une carte visible + aperçu de la suivante

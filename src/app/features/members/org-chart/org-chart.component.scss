@@ -363,6 +363,8 @@ $radius:   14px;
   border-radius: 20px 20px 0 0;
   padding: 1.5rem;
   animation: slideUp 0.2s ease;
+  max-height: 92dvh;
+  overflow-y: auto;
 
   @media (min-width: 600px) {
     border-radius: 16px;

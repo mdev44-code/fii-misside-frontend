@@ -214,6 +214,8 @@ $warn:     #d97706;
   text-align: center; gap: 1rem;
   box-shadow: 0 20px 60px rgba(0,0,0,0.2);
   animation: slideUp 0.2s ease;
+  max-height: 92dvh;
+  overflow-y: auto;
 }
 @keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 

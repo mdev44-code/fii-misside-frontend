@@ -54,6 +54,12 @@ $border:   rgba(35, 112, 68, 0.13);
   gap: 0.5rem;
   flex-shrink: 0;
   flex-wrap: wrap;
+
+  // Quand le bloc passe à la ligne sous le titre, il reste collé à droite.
+  @media (max-width: 639px) {
+    margin-left: auto;
+    justify-content: flex-end;
+  }
 }
 
 .action-btn {
@@ -84,34 +90,6 @@ $border:   rgba(35, 112, 68, 0.13);
     border: 1.5px solid transparent;
     &:hover { background: $green-d; }
   }
-}
-
-// ── Compteurs rôles ───────────────────────────────────────────
-.role-pills {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin-bottom: 1.25rem;
-}
-
-.role-pill {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.3rem 0.75rem;
-  background: rgba(255,255,255,0.6);
-  border: 1px solid $border;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: $dim;
-}
-
-.role-pill__count {
-  font-family: 'Sora', sans-serif;
-  font-weight: 700;
-  color: $green;
-  font-size: 0.875rem;
 }
 
 // ── Barre de recherche ────────────────────────────────────────
