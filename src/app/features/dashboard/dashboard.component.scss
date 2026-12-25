@@ -8,7 +8,6 @@ $ink:      #0d1a10;
 $dim:      #6b7d6f;
 $border:   rgba(35, 112, 68, 0.13);
 $radius:   14px;
-$mx: clamp(1rem, 4vw, 2.5rem);  // responsive : 1rem mobile → 2.5rem desktop (aligné sur navbar)
 
 :host {
   display: block;
@@ -18,14 +17,16 @@ $mx: clamp(1rem, 4vw, 2.5rem);  // responsive : 1rem mobile → 2.5rem desktop (
   -webkit-font-smoothing: antialiased;
 }
 
+// Gouttières alignées sur .navbar__inner via --page-x / --page-max (styles.scss)
 .dash {
-  padding-top: 3.5rem;
-  padding-bottom: 5rem;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--page-top) var(--page-x) 5rem;
 }
 
 // ── Greeting ─────────────────────────────────────────────────
 .greeting {
-  padding: 1.25rem $mx 0.75rem;
+  padding: 1.25rem 0 0.75rem;
 }
 
 .greeting__name {
@@ -51,7 +52,7 @@ $mx: clamp(1rem, 4vw, 2.5rem);  // responsive : 1rem mobile → 2.5rem desktop (
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   gap: 0.625rem;
-  padding: 0.75rem $mx 1rem;  // marge latérale = $mx
+  padding: 0.75rem 0 1rem;
 }
 
 .stat {
@@ -125,7 +126,7 @@ $mx: clamp(1rem, 4vw, 2.5rem);  // responsive : 1rem mobile → 2.5rem desktop (
 
 // ── Card cotisations ──────────────────────────────────────────
 .card {
-  margin: 0 $mx 1rem;
+  margin: 0 0 1rem;
   background: rgba(255,255,255,0.5);
   border: 1px solid $border;
   border-radius: $radius;
@@ -474,7 +475,7 @@ $mx: clamp(1rem, 4vw, 2.5rem);  // responsive : 1rem mobile → 2.5rem desktop (
 
 // ── Tablette (640–1023px) ─────────────────────────────────────
 @media (min-width: 640px) {
-  .card { margin: 0 $mx 1.25rem; }
+  .card { margin: 0 0 1.25rem; }
 
   .contrib-stats { gap: 0; }
 
@@ -486,11 +487,9 @@ $mx: clamp(1rem, 4vw, 2.5rem);  // responsive : 1rem mobile → 2.5rem desktop (
 
 // ── Desktop (≥ 1024px) ────────────────────────────────────────
 @media (min-width: 1024px) {
-  .dash { max-width: 1100px; margin: 0 auto; }  // aligné sur .navbar__inner
+  .stats { padding: 0.875rem 0 1.125rem; gap: 0.75rem; }
 
-  .stats { padding: 0.875rem $mx 1.125rem; gap: 0.75rem; }
-
-  .card { margin: 0 $mx 1.5rem; }
+  .card { margin: 0 0 1.5rem; }
 
   // Les onglets plus aérés
   .card__tab { padding: 1rem 1.5rem; font-size: 0.9rem; }

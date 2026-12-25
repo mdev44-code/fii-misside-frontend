@@ -145,6 +145,15 @@ export interface TreasuryBalance {
   initialized_by_name: string | null;
 }
 
+export interface TreasurySummary {
+  month: number;
+  year: number;
+  month_contributions: number;
+  month_contributions_count: number;
+  total_expenses: number;
+  expenses_count: number;
+}
+
 export interface Transaction {
   id: string;
   type: TransactionType;

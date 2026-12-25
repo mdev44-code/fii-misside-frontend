@@ -52,16 +52,7 @@ export class MemberListComponent implements OnInit {
     );
   });
 
-  counts = computed(() => {
-    const all = this.members();
-    return {
-      total:     all.length,
-      admin:     all.filter(m => m.role === 'admin').length,
-      treasurer: all.filter(m => m.role === 'treasurer').length,
-      manager:   all.filter(m => m.role === 'manager').length,
-      member:    all.filter(m => m.role === 'member').length,
-    };
-  });
+  counts = computed(() => ({ total: this.members().length }));
 
   ngOnInit() {
     this.api.get<Member[]>('/members')

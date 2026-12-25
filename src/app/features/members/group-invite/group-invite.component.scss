@@ -9,11 +9,27 @@ $dim:      #6b7d6f;
 $border:   rgba(35, 112, 68, 0.13);
 $error:    #dc2626;
 $warn:     #d97706;
-$mx:       clamp(1rem, 4vw, 3.5rem);
 
 :host { display: block; background: $cream; min-height: 100dvh; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-font-smoothing: antialiased; }
 
-.page { padding: calc(3.5rem + 1rem) $mx 5rem; max-width: 720px; margin: 0 auto; }
+// Gouttières alignées sur .navbar__inner via --page-x / --page-max (styles.scss)
+.page { max-width: var(--page-max); margin: 0 auto; padding: var(--page-top) var(--page-x) 5rem; }
+
+// ≥1024px : le formulaire passe en grille, les champs ne s'étirent plus
+@media (min-width: 1024px) {
+  .form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.25rem;
+    row-gap: 1.25rem;
+  }
+  .form > .alert-error,
+  .form > .btn-submit,
+  .form > .field-group:has(.role-grid),
+  .form > .field-group:has(.duration-grid) {
+    grid-column: 1 / -1;
+  }
+}
 
 // ── Retour ────────────────────────────────────────────────────
 .back-btn {
@@ -198,6 +214,8 @@ $mx:       clamp(1rem, 4vw, 3.5rem);
   text-align: center; gap: 1rem;
   box-shadow: 0 20px 60px rgba(0,0,0,0.2);
   animation: slideUp 0.2s ease;
+  max-height: 92dvh;
+  overflow-y: auto;
 }
 @keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 

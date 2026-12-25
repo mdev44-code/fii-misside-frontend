@@ -11,7 +11,6 @@ $border:   rgba(35, 112, 68, 0.13);
 $danger:   #8b1a1a;
 $danger-bg: rgba(180, 30, 30, 0.10);
 $radius:   14px;
-$mx:       clamp(1rem, 4vw, 3.5rem);
 
 :host {
   display: block;
@@ -21,9 +20,11 @@ $mx:       clamp(1rem, 4vw, 3.5rem);
   -webkit-font-smoothing: antialiased;
 }
 
-// ── Page layout ───────────────────────────────────────────────
+// ── Page layout (aligné sur .navbar__inner via --page-x / --page-max) ──
 .page {
-  padding: calc(3.5rem + 1.25rem) $mx 5rem;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--page-top) var(--page-x) 5rem;
 }
 
 .back-btn {
@@ -362,6 +363,8 @@ $mx:       clamp(1rem, 4vw, 3.5rem);
   border-radius: 20px 20px 0 0;
   padding: 1.5rem;
   animation: slideUp 0.2s ease;
+  max-height: 92dvh;
+  overflow-y: auto;
 
   @media (min-width: 600px) {
     border-radius: 16px;

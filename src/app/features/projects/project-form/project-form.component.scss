@@ -2,10 +2,30 @@
 
 $green:  rgb(35,112,68); $green-d: rgb(22,78,47); $green-xl: rgba(35,112,68,0.10);
 $cream:  rgb(245,240,232); $ink: #0d1a10; $dim: #6b7d6f;
-$border: rgba(35,112,68,0.13); $red: #dc2626; $mx: clamp(1rem,4vw,3.5rem);
+$border: rgba(35,112,68,0.13); $red: #dc2626;
 
 :host { display: block; background: $cream; min-height: 100dvh; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-font-smoothing: antialiased; }
-.page { padding: calc(3.5rem + 1rem) $mx 5rem; max-width: 760px; margin-inline: auto; }
+
+// Gouttières alignées sur .navbar__inner via --page-x / --page-max (styles.scss)
+.page { max-width: var(--page-max); margin-inline: auto; padding: var(--page-top) var(--page-x) 5rem; }
+
+// ≥1024px : disposition en grille pour éviter les champs étirés
+@media (min-width: 1024px) {
+  .form-card {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.25rem;
+    row-gap: 1.125rem;
+  }
+  // Textarea, lignes multi-champs, encarts et actions : pleine largeur
+  .form-card > .row-3,
+  .form-card > .info-box,
+  .form-card > .alert-error,
+  .form-card > .form-actions,
+  .form-card > .field-group:has(textarea) {
+    grid-column: 1 / -1;
+  }
+}
 
 .back-btn {
   display: inline-flex; align-items: center; gap: 0.375rem;

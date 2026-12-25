@@ -2,10 +2,38 @@
 
 $green:  rgb(35,112,68); $green-d: rgb(22,78,47); $green-xl: rgba(35,112,68,0.10);
 $cream:  rgb(245,240,232); $ink: #0d1a10; $dim: #6b7d6f;
-$border: rgba(35,112,68,0.13); $red: #dc2626; $mx: clamp(1rem,4vw,3.5rem);
+$border: rgba(35,112,68,0.13); $red: #dc2626;
 
 :host { display: block; background: $cream; min-height: 100dvh; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-font-smoothing: antialiased; }
-.page { padding: calc(3.5rem + 1.25rem) $mx 5rem; max-width: 580px; margin: 0 auto; }
+
+// Gouttières alignées sur .navbar__inner via --page-x / --page-max (styles.scss)
+.page { max-width: var(--page-max); margin: 0 auto; padding: var(--page-top) var(--page-x) 5rem; }
+
+// ≥1024px : identité à gauche (sticky), cartes à droite
+@media (min-width: 1024px) {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+    column-gap: 2rem;
+    align-items: start;
+  }
+  .profile-hero {
+    grid-column: 1;
+    position: sticky;
+    top: var(--page-top);
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.75rem;
+    margin-bottom: 0;
+    padding: 1.375rem;
+    background: rgba(255,255,255,0.6);
+    border: 1px solid $border;
+    border-radius: 16px;
+  }
+  .profile-hero__info { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+  .profile-content { grid-column: 2; display: flex; flex-direction: column; }
+}
 
 // ── Hero avatar ───────────────────────────────────────────────
 .profile-hero {

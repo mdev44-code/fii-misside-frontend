@@ -63,28 +63,6 @@
   <!-- ═══ ONGLET MEMBRES ══════════════════════════════════════ -->
   @if (activeTab() === 'members') {
 
-    <!-- ── Compteurs par rôle ────────────────────────────────── -->
-    @if (!loading()) {
-      <div class="role-pills">
-        <div class="role-pill">
-          <span class="role-pill__count">{{ counts().admin }}</span>
-          <span class="role-pill__label">Admin</span>
-        </div>
-        <div class="role-pill">
-          <span class="role-pill__count">{{ counts().treasurer }}</span>
-          <span class="role-pill__label">Comptable</span>
-        </div>
-        <div class="role-pill">
-          <span class="role-pill__count">{{ counts().manager }}</span>
-          <span class="role-pill__label">Gestionnaire</span>
-        </div>
-        <div class="role-pill">
-          <span class="role-pill__count">{{ counts().member }}</span>
-          <span class="role-pill__label">Membres</span>
-        </div>
-      </div>
-    }
-
     <!-- ── Recherche ─────────────────────────────────────────── -->
     <div class="search-bar">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

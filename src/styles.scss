@@ -4,21 +4,66 @@
   padding: 0;
 }
 
+// ── Gouttières de page (alignées sur .navbar__inner) ──────────────────────
+// Les mêmes paliers que la navbar : 2.5rem desktop, 1.5rem jusqu'à 1024px,
+// max(1rem, safe-area) jusqu'à 767px. Avec box-sizing:border-box, le padding
+// est inclus dans --page-max, exactement comme la navbar.
+:root {
+  --page-max: 1100px;
+  --page-x: 2.5rem;
+  --page-top: calc(3.5rem + 1.25rem + env(safe-area-inset-top, 0px));
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --page-x: 1.5rem;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --page-x: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  }
+}
+
 html, body {
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   background: rgb(245, 240, 232);
-  overflow-x: hidden;
 }
 
 body {
   font-family: 'Plus Jakarta Sans', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
 }
 
 app-root {
   display: block;
   min-height: 100dvh;
   background: rgb(245, 240, 232);
+}
+
+// ── Mobile : empêche le zoom automatique de Safari iOS au focus ────────────
+// Tout champ saisissable en dessous de 16px déclenche le zoom. On force 16px
+// sur mobile uniquement, les hauteurs/paddings restent intacts. !important
+// pour vaincre la spécificité des styles de composants Angular (encapsulation
+// par attribut), sans toucher chaque fichier SCSS.
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  // ── Mobile : garantit que la bottom-nav flottante ne cache ni le dernier
+  // bouton, ni le safe-area iOS. 3,75rem (hauteur) + 1,125rem (offset bas)
+  // + 1rem de respiration + safe-area. !important pour couvrir la
+  // spécificité des styles de composants (sans toucher 16 fichiers SCSS).
+  .page,
+  .dash,
+  .settings-page {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
 }

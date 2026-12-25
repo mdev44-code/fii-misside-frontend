@@ -1,7 +1,7 @@
 import {Component, computed, inject, OnInit, signal} from '@angular/core';
 import {ApiService} from "../../../core/services/api.service";
 import {AuthService} from "../../../core/auth/auth.service";
-import {Transaction, TreasuryBalance} from "../../../shared/models";
+import {Transaction, TreasuryBalance, TreasurySummary} from "../../../shared/models";
 import {catchError, of} from "rxjs";
 import {CommonModule} from "@angular/common";
 import {RouterLink} from "@angular/router";
@@ -30,8 +30,10 @@ export class TreasuryOverviewComponent implements OnInit {
 
   loadingBalance = signal(true);
   loadingTx      = signal(true);
+  loadingSummary = signal(true);
 
   balance      = signal<TreasuryBalance | null>(null);
+  summary      = signal<TreasurySummary | null>(null);
   transactions = signal<Transaction[]>([]);
   totalPages   = signal(1);
   currentPage  = signal(1);
@@ -40,21 +42,18 @@ export class TreasuryOverviewComponent implements OnInit {
   // Filtre actif : all | deposit | expense
   activeFilter = signal<'all' | 'deposit' | 'expense'>('all');
 
-  // Stats calculées depuis les transactions chargées
-  stats = computed(() => {
-    const txs = this.transactions();
-    const deposits = txs.filter(t => t.type === 'deposit');
-    const expenses = txs.filter(t => t.type === 'expense');
-    return {
-      totalDeposits: deposits.reduce((s, t) => s + t.amount, 0),
-      totalExpenses: expenses.reduce((s, t) => s + t.amount, 0),
-      countDeposits: deposits.length,
-      countExpenses: expenses.length,
-    };
+  // Libellé du mois en cours (ex. "Décembre") d'après le résumé serveur.
+  summaryMonthLabel = computed(() => {
+    const s = this.summary();
+    if (!s) return '';
+    const label = new Date(s.year, s.month - 1, 1)
+      .toLocaleDateString('fr-FR', { month: 'long' });
+    return label.charAt(0).toUpperCase() + label.slice(1);
   });
 
   ngOnInit() {
     this.loadBalance();
+    this.loadSummary();
     this.loadTransactions();
   }
 
@@ -92,6 +91,12 @@ export class TreasuryOverviewComponent implements OnInit {
     this.api.get<TreasuryBalance>('/treasury/balance')
       .pipe(catchError(() => of(null as TreasuryBalance | null)))
       .subscribe(b => { this.balance.set(b); this.loadingBalance.set(false); });
+  }
+
+  private loadSummary() {
+    this.api.get<TreasurySummary>('/treasury/summary')
+      .pipe(catchError(() => of(null as TreasurySummary | null)))
+      .subscribe(s => { this.summary.set(s); this.loadingSummary.set(false); });
   }
 
   private loadTransactions() {
