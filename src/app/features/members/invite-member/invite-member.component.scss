@@ -8,7 +8,6 @@ $ink:      #0d1a10;
 $dim:      #6b7d6f;
 $border:   rgba(35, 112, 68, 0.13);
 $error:    #dc2626;
-$mx:       clamp(1rem, 4vw, 3.5rem);
 
 :host {
   display: block;
@@ -18,8 +17,11 @@ $mx:       clamp(1rem, 4vw, 3.5rem);
   -webkit-font-smoothing: antialiased;
 }
 
+// Gouttières alignées sur .navbar__inner via --page-x / --page-max (styles.scss)
 .page {
-  padding: calc(3.5rem + 1rem) $mx 5rem;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--page-top) var(--page-x) 5rem;
 }
 
 .back-btn {
@@ -29,10 +31,26 @@ $mx:       clamp(1rem, 4vw, 3.5rem);
   &:hover { text-decoration: underline; }
 }
 
-// ── Wrapper centré ────────────────────────────────────────────
+// ── Wrapper (hérité) : plus de max-width propre, on suit --page-max ──
 .form-wrap {
-  max-width: 860px;
+  max-width: none;
   margin: 0 auto;
+}
+
+// ≥1024px : disposition en grille pour éviter les champs étirés
+@media (min-width: 1024px) {
+  .form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.25rem;
+    row-gap: 1.25rem;
+  }
+  .form > .fields-row,
+  .form > .alert-error,
+  .form > .btn-submit,
+  .form > .field-group:has(.role-grid) {
+    grid-column: 1 / -1;
+  }
 }
 
 .form-header {

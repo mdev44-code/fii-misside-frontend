@@ -4,17 +4,39 @@
   padding: 0;
 }
 
+// ── Gouttières de page (alignées sur .navbar__inner) ──────────────────────
+// Les mêmes paliers que la navbar : 2.5rem desktop, 1.5rem jusqu'à 1024px,
+// max(1rem, safe-area) jusqu'à 767px. Avec box-sizing:border-box, le padding
+// est inclus dans --page-max, exactement comme la navbar.
+:root {
+  --page-max: 1100px;
+  --page-x: 2.5rem;
+  --page-top: calc(3.5rem + 1.25rem + env(safe-area-inset-top, 0px));
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --page-x: 1.5rem;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --page-x: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  }
+}
+
 html, body {
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   background: rgb(245, 240, 232);
-  overflow-x: hidden;
 }
 
 body {
   font-family: 'Plus Jakarta Sans', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
 }
 
 app-root {

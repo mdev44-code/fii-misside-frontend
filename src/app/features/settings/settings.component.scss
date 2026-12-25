@@ -8,18 +8,17 @@ $border:      rgba(35, 112, 68, 0.13);
 $red:         #c62828;
 
 // ── Page ─────────────────────────────────────────────────────────────────
-// padding-top 3.5rem = hauteur exacte de la navbar fixe (voir navbar.component.scss)
+// Gouttières alignées sur .navbar__inner via --page-x / --page-max (styles.scss)
 .settings-page {
   min-height: 100dvh;
   background: $cream;
-  padding-top: 3.5rem;
   padding-bottom: 90px;
   font-family: 'Plus Jakarta Sans', sans-serif;
 
   &__inner {
-    max-width: 580px;
+    max-width: var(--page-max);
     margin: 0 auto;
-    padding: 28px 16px 32px;
+    padding: var(--page-top) var(--page-x) 32px;
   }
 }
 
@@ -361,10 +360,6 @@ $red:         #c62828;
 
 // ── Responsive ───────────────────────────────────────────────────────────────
 @media (max-width: 480px) {
-  .settings-page__inner {
-    padding: 20px 12px 28px;
-  }
-
   .settings-header {
     margin-bottom: 20px;
     &__title { font-size: 1.125rem; }

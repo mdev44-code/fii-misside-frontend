@@ -12,7 +12,6 @@ $blue:     #1e3a8a;
 $red:      #dc2626;
 $orange:   #b45309;
 $brown:    #7c2d12;
-$mx:       clamp(1rem, 4vw, 3.5rem);
 
 :host {
   display: block;
@@ -36,8 +35,11 @@ $mx:       clamp(1rem, 4vw, 3.5rem);
   }
 }
 
+// Gouttières alignées sur .navbar__inner via --page-x / --page-max (styles.scss)
 .page {
-  padding: calc(3.5rem + 1.25rem) $mx 5rem;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--page-top) var(--page-x) 5rem;
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -111,8 +113,8 @@ $mx:       clamp(1rem, 4vw, 3.5rem);
 .board-wrapper {
   overflow-x: auto;
   overflow-y: visible;
-  margin: 0 calc(-1 * #{$mx});
-  padding: 0 $mx 0.75rem;
+  margin: 0 calc(-1 * var(--page-x));
+  padding: 0 var(--page-x) 0.75rem;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -825,8 +827,8 @@ $mx:       clamp(1rem, 4vw, 3.5rem);
   display: flex;
   gap: 0.75rem;
   overflow-x: auto;
-  margin: 0 calc(-1 * #{$mx});
-  padding: 0 $mx 1.5rem;
+  margin: 0 calc(-1 * var(--page-x));
+  padding: 0 var(--page-x) 1.5rem;
 }
 
 .board-skeleton__col {
@@ -1227,6 +1229,18 @@ $mx:       clamp(1rem, 4vw, 3.5rem);
 // Le drag & drop HTML5 natif n'est pas fiable au toucher : on bascule
 // sur un empilement vertical avec scroll natif du navigateur, et le
 // changement de statut se fait via le bouton « Déplacer ».
+// ≥1025px : le kanban reste dans les gouttières de la navbar.
+// Le défilement horizontal se fait à l'intérieur de la zone de contenu,
+// sans déborder jusqu'aux bords de la fenêtre.
+@media (min-width: 1025px) {
+  .board-wrapper,
+  .board-skeleton {
+    margin: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
 @media (max-width: 768px) {
   // Indications : on cache le drag & drop, on montre la version tactile
   .board-hint--desktop {

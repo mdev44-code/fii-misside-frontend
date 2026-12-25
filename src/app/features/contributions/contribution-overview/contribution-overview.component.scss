@@ -9,11 +9,11 @@ $dim:      #6b7d6f;
 $border:   rgba(35, 112, 68, 0.13);
 $orange:   #c07800;
 $red:      #dc2626;
-$mx:       clamp(1rem, 4vw, 3.5rem);
 
 :host { display: block; background: $cream; min-height: 100dvh; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-font-smoothing: antialiased; }
 
-.page { padding: calc(3.5rem + 1.25rem) $mx 5rem; }
+// Gouttières alignées sur .navbar__inner via --page-x / --page-max (styles.scss)
+.page { max-width: var(--page-max); margin: 0 auto; padding: var(--page-top) var(--page-x) 5rem; }
 
 // ── Header ────────────────────────────────────────────────────
 .page-header {
