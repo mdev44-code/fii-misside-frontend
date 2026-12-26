@@ -8,10 +8,20 @@ import {FcfaPipe} from "../../../shared/pipes/fcfa.pipe";
 import {PhonePipe} from "../../../shared/pipes/phone.pipe";
 import {ApiService} from "../../../core/services/api.service";
 import {ToastService} from "../../../core/services/toast.service";
-import {Member, Project, Family, FamilyContributionResponse, TreasuryBalance} from "../../../shared/models";
+import {
+  Member, Project, Family, FamilyContributionResponse, TreasuryBalance,
+  ArrearsMember, ArrearsResponse, ContributionMode, PayArrearsMonth,
+} from "../../../shared/models";
 import {catchError, of} from "rxjs";
 
-type ActionTab = 'deposit' | 'expense' | 'initialize';
+type ActionTab = 'deposit' | 'expense' | 'initialize' | 'arrears';
+
+interface ArrearsEntry {
+  month: number;
+  year: number;
+  checked: boolean;
+  amount: number | null;
+}
 
 interface EligibleFamilyEntry {
   id: string;
@@ -126,6 +136,48 @@ export class TreasurerActionsComponent implements OnInit {
     total_amount: [null as number | null, [Validators.required, Validators.min(1)]],
   });
 
+  // ── Arriérés ─────────────────────────────────────────────────
+  arrearsLoaded       = signal(false);
+  arrearsError        = signal(false);
+  arrearsMode         = signal<ContributionMode>('free');
+  arrearsFixedAmount  = signal<number | null>(null);
+  arrearsMembers      = signal<ArrearsMember[]>([]);
+  selectedArrearsMember = signal<ArrearsMember | null>(null);
+  arrearsEntries      = signal<ArrearsEntry[]>([]);
+
+  arrearsAllChecked = computed(() => {
+    const e = this.arrearsEntries();
+    return e.length > 0 && e.every(x => x.checked);
+  });
+
+  arrearsAnyChecked = computed(() => this.arrearsEntries().some(e => e.checked));
+
+  arrearsCheckedCount = computed(() => this.arrearsEntries().filter(e => e.checked).length);
+
+  arrearsTotal = computed<number>(() => {
+    const entries = this.arrearsEntries();
+    if (this.arrearsMode() === 'fixed') {
+      const unit = this.arrearsFixedAmount() ?? 0;
+      return this.arrearsCheckedCount() * unit;
+    }
+    return entries
+      .filter(e => e.checked)
+      .reduce((s, e) => s + (e.amount && e.amount > 0 ? e.amount : 0), 0);
+  });
+
+  // Peut soumettre : au moins un mois coché ET, en mode libre, chaque mois
+  // coché a un montant strictement positif.
+  canSubmitArrears = computed<boolean>(() => {
+    if (this.loading()) return false;
+    if (!this.selectedArrearsMember()) return false;
+    const checked = this.arrearsEntries().filter(e => e.checked);
+    if (checked.length === 0) return false;
+    if (this.arrearsMode() === 'free') {
+      return checked.every(e => e.amount !== null && e.amount > 0);
+    }
+    return true;
+  });
+
   private monthLabels = [
     'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
     'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
@@ -162,6 +214,8 @@ export class TreasurerActionsComponent implements OnInit {
         // Caisse initialisée : respecte le query param.
         if (action === 'expense') {
           this.activeTab.set('expense');
+        } else if (action === 'arrears') {
+          this.activeTab.set('arrears');
         } else {
           this.activeTab.set('deposit');
         }
@@ -180,6 +234,113 @@ export class TreasurerActionsComponent implements OnInit {
       .subscribe(f => this.families.set(f));
 
     this.loadEligible();
+    this.loadArrears();
+  }
+
+  // ── Arriérés : chargement ────────────────────────────────────
+  loadArrears() {
+    this.arrearsError.set(false);
+    this.arrearsLoaded.set(false);
+    this.api.get<ArrearsResponse>('/treasury/arrears')
+      .pipe(catchError(() => of(null as ArrearsResponse | null)))
+      .subscribe(res => {
+        if (!res) {
+          this.arrearsError.set(true);
+          this.arrearsMembers.set([]);
+          return;
+        }
+        this.arrearsMode.set(res.contribution_mode);
+        this.arrearsFixedAmount.set(res.fixed_amount);
+        this.arrearsMembers.set(res.members ?? []);
+        // Si le membre sélectionné n'est plus dans la liste ou n'a plus
+        // d'arriérés, on nettoie la sélection.
+        const sel = this.selectedArrearsMember();
+        if (sel) {
+          const fresh = (res.members ?? []).find(m => m.member_id === sel.member_id);
+          if (!fresh) {
+            this.resetArrearsSelection();
+          } else {
+            this.setArrearsMember(fresh);
+          }
+        }
+        this.arrearsLoaded.set(true);
+      });
+  }
+
+  private resetArrearsSelection() {
+    this.selectedArrearsMember.set(null);
+    this.arrearsEntries.set([]);
+  }
+
+  private setArrearsMember(m: ArrearsMember) {
+    this.selectedArrearsMember.set(m);
+    // Changer de membre réinitialise toujours les cases et les montants.
+    this.arrearsEntries.set(
+      m.months_due.map(x => ({ month: x.month, year: x.year, checked: false, amount: null }))
+    );
+  }
+
+  selectArrearsMember(m: ArrearsMember, e: Event) {
+    e.stopPropagation();
+    this.setArrearsMember(m);
+    this.errorMessage.set('');
+    this.openDropdown.set(null);
+  }
+
+  toggleArrearsMonth(index: number) {
+    this.arrearsEntries.update(entries =>
+      entries.map((e, i) => i === index ? { ...e, checked: !e.checked } : e)
+    );
+  }
+
+  toggleArrearsAll() {
+    const next = !this.arrearsAllChecked();
+    this.arrearsEntries.update(entries => entries.map(e => ({ ...e, checked: next })));
+  }
+
+  onArrearsAmountInput(index: number, event: Event) {
+    const value = (event.target as HTMLInputElement).valueAsNumber;
+    const next = isNaN(value) ? null : value;
+    this.arrearsEntries.update(entries =>
+      entries.map((e, i) => i === index ? { ...e, amount: next } : e)
+    );
+  }
+
+  monthYearLabel(m: { month: number; year: number }): string {
+    return `${this.monthLabel(m.month)} ${m.year}`;
+  }
+
+  submitArrears() {
+    if (!this.canSubmitArrears()) return;
+    const member = this.selectedArrearsMember();
+    if (!member) return;
+
+    this.loading.set(true);
+    this.errorMessage.set('');
+
+    const checked = this.arrearsEntries().filter(e => e.checked);
+    const months: PayArrearsMonth[] = checked.map(e => {
+      if (this.arrearsMode() === 'free') {
+        return { month: e.month, year: e.year, amount: e.amount! };
+      }
+      return { month: e.month, year: e.year };
+    });
+
+    this.api.post('/treasury/arrears', { member_id: member.member_id, months }).subscribe({
+      next: () => {
+        this.toast.success('Arriérés enregistrés avec succès !');
+        this.loading.set(false);
+        this.router.navigate(['/treasury']);
+      },
+      error: (err) => {
+        this.errorMessage.set(err?.error?.message ?? 'Une erreur est survenue.');
+        this.loading.set(false);
+        // En cas d'erreur serveur, on rafraîchit la liste (les arriérés
+        // peuvent avoir évolué) et on repart d'une sélection propre.
+        this.resetArrearsSelection();
+        this.loadArrears();
+      },
+    });
   }
 
   loadEligible() {
@@ -239,9 +400,9 @@ export class TreasurerActionsComponent implements OnInit {
 
   // ── Helpers ──────────────────────────────────────────────────
   switchTab(tab: ActionTab) {
-    // Verrou : Dépôt et Dépense inaccessibles tant que la caisse n'est pas
-    // initialisée.
-    if (!this.balanceInitialized() && (tab === 'deposit' || tab === 'expense')) {
+    // Verrou : Dépôt, Dépense et Arriérés inaccessibles tant que la caisse
+    // n'est pas initialisée.
+    if (!this.balanceInitialized() && (tab === 'deposit' || tab === 'expense' || tab === 'arrears')) {
       return;
     }
     this.activeTab.set(tab);
