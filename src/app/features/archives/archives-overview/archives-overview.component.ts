@@ -115,12 +115,16 @@ export class ArchivesOverviewComponent implements OnInit {
     if (files) this.addFiles(Array.from(files));
   }
 
+  private static readonly MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024;
+  private static readonly MAX_FILE_SIZE_LABEL = '100 Mo';
+
   private addFiles(files: File[]): void {
     this.uploadFileError.set('');
     const valid: PendingFile[] = [];
+    const rejected: string[] = [];
     for (const file of files) {
-      if (file.size > 500 * 1024 * 1024) {
-        this.uploadFileError.set(`"${file.name}" dépasse 500 Mo — ignoré.`);
+      if (file.size > ArchivesOverviewComponent.MAX_FILE_SIZE_BYTES) {
+        rejected.push(`"${file.name}" (${this.formatSize(file.size)})`);
         continue;
       }
       // Évite les doublons
@@ -130,6 +134,11 @@ export class ArchivesOverviewComponent implements OnInit {
         name: file.name,
         title: file.name.replace(/\.[^/.]+$/, ''),
       });
+    }
+    if (rejected.length) {
+      this.uploadFileError.set(
+        `Fichier${rejected.length > 1 ? 's' : ''} ignoré${rejected.length > 1 ? 's' : ''} car plus volumineux que ${ArchivesOverviewComponent.MAX_FILE_SIZE_LABEL} : ${rejected.join(', ')}.`
+      );
     }
     this.pendingFiles.update(list => [...list, ...valid]);
   }
@@ -177,8 +186,18 @@ export class ArchivesOverviewComponent implements OnInit {
           uploadNext(index + 1);
         },
         error: err => {
-          const msg = err?.error?.message ?? `Erreur sur "${item.title}"`;
-          this.toast.error(msg);
+          const serverMessage =
+            (err?.error && typeof err.error === 'object' && typeof err.error.message === 'string' && err.error.message)
+            || (typeof err?.error === 'string' && err.error)
+            || null;
+          let msg: string;
+          if (err?.status === 429) {
+            msg = serverMessage || 'Trop de requêtes — veuillez réessayer dans quelques instants.';
+            this.toast.warning(msg);
+          } else {
+            msg = serverMessage || `Erreur sur "${item.title}"`;
+            this.toast.error(msg);
+          }
           uploadNext(index + 1); // continue les autres
         },
       });
