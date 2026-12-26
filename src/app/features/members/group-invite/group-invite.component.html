@@ -65,15 +65,11 @@
         </div>
 
         <div class="field-group">
-          <label class="field-label">Rôle attribué aux inscrits</label>
-          <div class="role-grid">
-            @for (r of roles; track r.value) {
-              <label class="role-option" [class.role-option--selected]="form.get('default_role')?.value === r.value">
-                <input type="radio" formControlName="default_role" [value]="r.value" />
-                <span class="role-option__name" [attr.data-role]="r.value">{{ r.label }}</span>
-                <span class="role-option__desc">{{ r.desc }}</span>
-              </label>
-            }
+          <div class="role-note">
+            <svg class="role-note__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <span><strong>Rôle attribué :</strong> membre</span>
           </div>
         </div>
 
