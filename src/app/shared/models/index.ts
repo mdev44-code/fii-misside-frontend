@@ -346,6 +346,36 @@ export interface FamilyContributionRequest {
   contribution_year?: number;
 }
 
+// ─── ARRIÉRÉS ─────────────────────────────────────────────────────────────────
+
+export interface ArrearsMonth {
+  month: number;
+  year: number;
+}
+
+export interface ArrearsMember {
+  member_id: string;
+  full_name: string;
+  months_due: ArrearsMonth[];
+}
+
+export interface ArrearsResponse {
+  contribution_mode: ContributionMode;
+  fixed_amount: number | null;
+  members: ArrearsMember[];
+}
+
+export interface PayArrearsMonth {
+  month: number;
+  year: number;
+  amount?: number;
+}
+
+export interface PayArrearsRequest {
+  member_id: string;
+  months: PayArrearsMonth[];
+}
+
 // ─── ARCHIVES ─────────────────────────────────────────────────────────────────
 
 export type ArchiveFileType = 'image' | 'audio' | 'video' | 'document';

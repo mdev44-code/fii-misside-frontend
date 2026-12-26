@@ -18,6 +18,10 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
         Dépense
       </button>
+      <button class="action-nav__btn" [class.action-nav__btn--active]="activeTab() === 'arrears'" (click)="switchTab('arrears')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Arriérés
+      </button>
     }
     @if (canShowInit()) {
       <button class="action-nav__btn" [class.action-nav__btn--active]="activeTab() === 'initialize'" (click)="switchTab('initialize')">
@@ -34,6 +38,9 @@
     } @else if (activeTab() === 'expense') {
       <h1 class="page-title">Enregistrer une dépense</h1>
       <p class="page-sub">Après retrait Wave effectué</p>
+    } @else if (activeTab() === 'arrears') {
+      <h1 class="page-title">Régler des arriérés</h1>
+      <p class="page-sub">Enregistrer les cotisations en retard d'un membre</p>
     } @else {
       <h1 class="page-title">Initialiser la caisse</h1>
       <p class="page-sub">Définir le solde de départ de l'association</p>
@@ -336,6 +343,165 @@
     </form>
   </div>
 }
+
+  <!-- ── FORMULAIRE ARRIÉRÉS ────────────────────────────────── -->
+  @if (activeTab() === 'arrears') {
+    <div class="form-card">
+      <div class="form">
+
+        <!-- Mode (lecture seule) -->
+        @if (arrearsLoaded()) {
+          <div class="period-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+            @if (arrearsMode() === 'fixed') {
+              Mode <strong>fixe</strong> · {{ (arrearsFixedAmount() ?? 0) | fcfa }} / mois
+            } @else {
+              Mode <strong>libre</strong> · montant saisi par mois
+            }
+          </div>
+        }
+
+        <!-- Sélecteur membre -->
+        <div class="field-group">
+          <label class="field-label">Membre <span class="req">*</span></label>
+          <div class="custom-select" [class.custom-select--open]="openDropdown() === 'arrears-member'" (click)="toggleDropdown('arrears-member', $event)">
+            <div class="custom-select__trigger">
+              <svg class="custom-select__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span [class.custom-select__placeholder]="!selectedArrearsMember()">
+                @if (selectedArrearsMember()) {
+                  {{ selectedArrearsMember()!.full_name }}
+                  <span class="family-count-hint">— {{ selectedArrearsMember()!.months_due.length }} mois dû(s)</span>
+                } @else {
+                  Sélectionner un membre…
+                }
+              </span>
+              <svg class="custom-select__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            @if (openDropdown() === 'arrears-member') {
+              <div class="custom-select__menu" (click)="$event.stopPropagation()">
+                @if (arrearsError()) {
+                  <div class="custom-select__option option-none" style="cursor:default">
+                    Impossible de charger les arriérés. Réessayez plus tard.
+                  </div>
+                } @else if (!arrearsLoaded()) {
+                  <div class="custom-select__option option-none" style="cursor:default">
+                    Chargement…
+                  </div>
+                } @else if (arrearsMembers().length === 0) {
+                  <div class="custom-select__option option-none" style="cursor:default">
+                    Aucun membre avec des arriérés.
+                  </div>
+                } @else {
+                  @for (m of arrearsMembers(); track m.member_id) {
+                    <div class="custom-select__option" [class.custom-select__option--selected]="selectedArrearsMember()?.member_id === m.member_id" (click)="selectArrearsMember(m, $event)">
+                      <div class="option-avatar">{{ initials(m.full_name) }}</div>
+                      <div>
+                        <p class="option-name">{{ m.full_name }}</p>
+                        <p class="option-sub">{{ m.months_due.length }} mois dû(s)</p>
+                      </div>
+                      @if (selectedArrearsMember()?.member_id === m.member_id) {
+                        <svg class="option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                      }
+                    </div>
+                  }
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Liste des mois dus -->
+        @if (selectedArrearsMember()) {
+          <div class="field-group">
+            <div class="arrears-head">
+              <label class="field-label">Mois à régler <span class="req">*</span></label>
+              <button type="button" class="arrears-select-all" (click)="toggleArrearsAll()">
+                @if (arrearsAllChecked()) {
+                  Tout désélectionner
+                } @else {
+                  Tout sélectionner
+                }
+              </button>
+            </div>
+
+            <div class="arrears-list">
+              @for (entry of arrearsEntries(); track entry.year + '-' + entry.month; let i = $index) {
+                <div class="arrears-row" [class.arrears-row--checked]="entry.checked">
+                  <label class="arrears-check">
+                    <input type="checkbox" [checked]="entry.checked" (change)="toggleArrearsMonth(i)" />
+                    <span class="arrears-check__box">
+                      @if (entry.checked) {
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                      }
+                    </span>
+                    <span class="arrears-month">{{ monthYearLabel(entry) }}</span>
+                  </label>
+
+                  @if (arrearsMode() === 'fixed') {
+                    <span class="arrears-amount-ro">{{ (arrearsFixedAmount() ?? 0) | fcfa }}</span>
+                  } @else {
+                    <div class="arrears-amount-wrap">
+                      <span class="arrears-amount-currency">XOF</span>
+                      <input class="arrears-amount-input"
+                             type="number" min="1" placeholder="Montant"
+                             [disabled]="!entry.checked"
+                             [value]="entry.amount ?? ''"
+                             (input)="onArrearsAmountInput(i, $event)" />
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (arrearsMode() === 'free' && arrearsAnyChecked()) {
+              <p class="arrears-hint">
+                Un montant strictement positif est requis pour chaque mois coché.
+              </p>
+            }
+          </div>
+
+          <!-- Total -->
+          <div class="arrears-total">
+            <span class="arrears-total__label">
+              Total · {{ arrearsCheckedCount() }} mois
+            </span>
+            <span class="arrears-total__value">{{ arrearsTotal() | fcfa }}</span>
+          </div>
+        } @else if (arrearsError()) {
+          <div class="alert-error">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Impossible de charger les arriérés. Réessayez plus tard.
+          </div>
+        } @else if (arrearsLoaded() && arrearsMembers().length === 0) {
+          <div class="empty-note">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            Aucun membre n'a d'arriérés à régler pour le moment.
+          </div>
+        }
+
+        @if (errorMessage()) {
+          <div class="alert-error">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            {{ errorMessage() }}
+          </div>
+        }
+
+        @if (selectedArrearsMember()) {
+          <button type="button" class="btn-submit btn-submit--green"
+                  [disabled]="!canSubmitArrears()"
+                  (click)="submitArrears()">
+            @if (loading()) { <span class="spinner"></span> Enregistrement… }
+            @else {
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              Confirmer les arriérés
+            }
+          </button>
+        }
+      </div>
+    </div>
+  }
 
   <!-- ── FORMULAIRE INITIALISATION ────────────────────────── -->
   @if (activeTab() === 'initialize') {
