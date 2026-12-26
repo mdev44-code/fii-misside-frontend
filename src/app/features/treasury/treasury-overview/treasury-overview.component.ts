@@ -31,6 +31,7 @@ export class TreasuryOverviewComponent implements OnInit {
   loadingBalance = signal(true);
   loadingTx      = signal(true);
   loadingSummary = signal(true);
+  balanceError   = signal(false);
 
   balance      = signal<TreasuryBalance | null>(null);
   summary      = signal<TreasurySummary | null>(null);
@@ -38,6 +39,24 @@ export class TreasuryOverviewComponent implements OnInit {
   totalPages   = signal(1);
   currentPage  = signal(1);
   totalTx      = signal(0);
+
+  // Affiche le bouton « Initialiser » uniquement si le solde a été chargé
+  // avec succès et que la caisse n'est pas encore initialisée.
+  canShowInit = computed(() =>
+    !this.loadingBalance() && !this.balanceError() && !this.balance()?.initialized_at
+  );
+
+  // Les actions Dépôt et Dépense ne sont visibles qu'une fois le solde chargé
+  // avec succès ET la caisse initialisée.
+  canShowActions = computed(() =>
+    !this.loadingBalance() && !this.balanceError() && !!this.balance()?.initialized_at
+  );
+
+  // Pour les membres non trésoriers : affiche un message tant que la caisse
+  // n'est pas initialisée (après chargement réussi du solde).
+  showNotInitializedNotice = computed(() =>
+    !this.loadingBalance() && !this.balanceError() && !this.balance()?.initialized_at
+  );
 
   // Filtre actif : all | deposit | expense
   activeFilter = signal<'all' | 'deposit' | 'expense'>('all');
@@ -88,8 +107,12 @@ export class TreasuryOverviewComponent implements OnInit {
   }
 
   private loadBalance() {
+    this.balanceError.set(false);
     this.api.get<TreasuryBalance>('/treasury/balance')
-      .pipe(catchError(() => of(null as TreasuryBalance | null)))
+      .pipe(catchError(() => {
+        this.balanceError.set(true);
+        return of(null as TreasuryBalance | null);
+      }))
       .subscribe(b => { this.balance.set(b); this.loadingBalance.set(false); });
   }
 

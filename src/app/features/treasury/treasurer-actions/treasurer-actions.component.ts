@@ -1,4 +1,4 @@
-import {Component, HostListener, inject, OnInit, signal} from '@angular/core';
+import {Component, computed, HostListener, inject, OnInit, signal} from '@angular/core';
 import {CommonModule} from "@angular/common";
 import {FormBuilder, ReactiveFormsModule, Validators} from "@angular/forms";
 import {ActivatedRoute, Router, RouterLink} from "@angular/router";
@@ -8,7 +8,7 @@ import {FcfaPipe} from "../../../shared/pipes/fcfa.pipe";
 import {PhonePipe} from "../../../shared/pipes/phone.pipe";
 import {ApiService} from "../../../core/services/api.service";
 import {ToastService} from "../../../core/services/toast.service";
-import {Member, Project, Family, FamilyContributionResponse} from "../../../shared/models";
+import {Member, Project, Family, FamilyContributionResponse, TreasuryBalance} from "../../../shared/models";
 import {catchError, of} from "rxjs";
 
 type ActionTab = 'deposit' | 'expense' | 'initialize';
@@ -27,12 +27,24 @@ export class TreasurerActionsComponent implements OnInit {
   private route  = inject(ActivatedRoute);
   private router = inject(Router);
 
-  activeTab       = signal<ActionTab>('deposit');
+  // Tant que le solde n'est pas chargé, aucun onglet n'est actif : évite
+  // d'exposer brièvement le formulaire de dépôt si la caisse n'est pas
+  // encore initialisée.
+  activeTab       = signal<ActionTab | null>(null);
   loading         = signal(false);
   errorMessage    = signal('');
   members         = signal<Member[]>([]);
   projects        = signal<Project[]>([]);
+  balanceLoaded      = signal(false);
   balanceInitialized = signal(false);
+
+  // L'onglet « Initialiser » n'apparaît que si le solde a été chargé
+  // avec succès et que la caisse n'est pas encore initialisée.
+  canShowInit = computed(() => this.balanceLoaded() && !this.balanceInitialized());
+
+  // Les onglets Dépôt et Dépense ne sont disponibles qu'une fois la caisse
+  // initialisée.
+  canShowActions = computed(() => this.balanceLoaded() && this.balanceInitialized());
 
   // ── Sous-onglets cotisation : individuelle / famille ─────────
   depositTab = signal<'individual' | 'family'>('individual');
@@ -97,17 +109,28 @@ export class TreasurerActionsComponent implements OnInit {
   ngOnInit() {
     const action = this.route.snapshot.queryParamMap.get('action');
 
-    // Vérifie si la caisse est initialisée
-    this.api.get<any>('/treasury/balance')
-      .pipe(catchError(() => of(null)))
+    // L'onglet actif n'est fixé qu'après vérification du solde : si la caisse
+    // n'est pas initialisée, les query params `deposit` et `expense` sont
+    // ignorés pour garantir que les formulaires correspondants restent
+    // inaccessibles.
+    this.api.get<TreasuryBalance>('/treasury/balance')
+      .pipe(catchError(() => of(null as TreasuryBalance | null)))
       .subscribe(balance => {
-        const initialized = !!balance?.initialized_by_name;
+        if (!balance) return; // Erreur : ne rien afficher.
+        this.balanceLoaded.set(true);
+        const initialized = !!balance.initialized_at;
         this.balanceInitialized.set(initialized);
 
-        if (action === 'initialize' && !initialized) {
+        if (!initialized) {
           this.activeTab.set('initialize');
-        } else if (action === 'expense') {
+          return;
+        }
+
+        // Caisse initialisée : respecte le query param.
+        if (action === 'expense') {
           this.activeTab.set('expense');
+        } else {
+          this.activeTab.set('deposit');
         }
       });
 
@@ -169,7 +192,15 @@ export class TreasurerActionsComponent implements OnInit {
   closeAllDropdowns() { this.openDropdown.set(null); }
 
   // ── Helpers ──────────────────────────────────────────────────
-  switchTab(tab: ActionTab) { this.activeTab.set(tab); this.errorMessage.set(''); }
+  switchTab(tab: ActionTab) {
+    // Verrou : Dépôt et Dépense inaccessibles tant que la caisse n'est pas
+    // initialisée.
+    if (!this.balanceInitialized() && (tab === 'deposit' || tab === 'expense')) {
+      return;
+    }
+    this.activeTab.set(tab);
+    this.errorMessage.set('');
+  }
 
   isDepositInvalid(field: string): boolean {
     const ctrl = this.depositForm.get(field);
@@ -261,12 +292,20 @@ export class TreasurerActionsComponent implements OnInit {
 
     this.api.post('/treasury/init', { initial_balance }).subscribe({
       next: () => {
+        this.balanceInitialized.set(true);
         this.toast.success('Caisse initialisée avec succès !');
         this.loading.set(false);
         this.router.navigate(['/treasury']);
       },
       error: (err) => {
-        this.errorMessage.set(err?.error?.message ?? 'Une erreur est survenue.');
+        const msg = err?.error?.message ?? 'Une erreur est survenue.';
+        if (err?.status === 409) {
+          this.balanceInitialized.set(true);
+          this.activeTab.set('deposit');
+          this.toast.error(msg);
+        } else {
+          this.errorMessage.set(msg);
+        }
         this.loading.set(false);
       },
     });
