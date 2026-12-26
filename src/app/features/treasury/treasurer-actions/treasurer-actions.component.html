@@ -9,15 +9,17 @@
 
   <!-- Navigation actions -->
   <div class="action-nav">
-    <button class="action-nav__btn" [class.action-nav__btn--active]="activeTab() === 'deposit'" (click)="switchTab('deposit')">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      Cotisation
-    </button>
-    <button class="action-nav__btn" [class.action-nav__btn--active]="activeTab() === 'expense'" (click)="switchTab('expense')">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      Dépense
-    </button>
-    @if (!balanceInitialized()) {
+    @if (canShowActions()) {
+      <button class="action-nav__btn" [class.action-nav__btn--active]="activeTab() === 'deposit'" (click)="switchTab('deposit')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Cotisation
+      </button>
+      <button class="action-nav__btn" [class.action-nav__btn--active]="activeTab() === 'expense'" (click)="switchTab('expense')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Dépense
+      </button>
+    }
+    @if (canShowInit()) {
       <button class="action-nav__btn" [class.action-nav__btn--active]="activeTab() === 'initialize'" (click)="switchTab('initialize')">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
         Initialiser
@@ -407,7 +409,7 @@
 
       <div class="warning-box">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        Cette opération initialise le solde de départ de la caisse. Elle peut être refaite pour corriger le solde si nécessaire.
+        Cette opération initialise le solde de départ de la caisse. Cette opération n'est possible qu'une seule fois. Vérifiez le montant avant de valider.
       </div>
 
       @if (errorMessage()) {

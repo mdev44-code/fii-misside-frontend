@@ -10,7 +10,7 @@
     </div>
     @if (auth.isTreasurer()) {
       <div class="header-actions">
-        @if (!balance()?.initialized_by_name) {
+        @if (canShowInit()) {
           <a routerLink="/treasury/actions" [queryParams]="{action: 'initialize'}" class="action-btn action-btn--init">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
@@ -18,21 +18,33 @@
             Initialiser la caisse
           </a>
         }
-        <a routerLink="/treasury/actions" [queryParams]="{action: 'deposit'}" class="action-btn action-btn--green">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-          Dépôt
-        </a>
-        <a routerLink="/treasury/actions" [queryParams]="{action: 'expense'}" class="action-btn action-btn--outline">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-          Dépense
-        </a>
+        @if (canShowActions()) {
+          <a routerLink="/treasury/actions" [queryParams]="{action: 'deposit'}" class="action-btn action-btn--green">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Dépôt
+          </a>
+          <a routerLink="/treasury/actions" [queryParams]="{action: 'expense'}" class="action-btn action-btn--outline">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Dépense
+          </a>
+        }
       </div>
     }
   </div>
+
+  <!-- ── Message pour les membres non trésoriers si caisse non initialisée ─ -->
+  @if (!auth.isTreasurer() && showNotInitializedNotice()) {
+    <div class="not-init-notice">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      La caisse n'est pas encore initialisée
+    </div>
+  }
 
   <!-- ── Solde principal ───────────────────────────────────── -->
   @if (loadingBalance()) {

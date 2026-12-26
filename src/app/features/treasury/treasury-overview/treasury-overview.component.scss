@@ -100,6 +100,16 @@ $red-bg:   rgba(220, 38, 38, 0.08);
   flex-shrink: 0; position: relative; z-index: 1;
 }
 
+// ── Notice « caisse non initialisée » pour les membres non trésoriers ──
+.not-init-notice {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.75rem 1rem; margin-bottom: 1rem;
+  background: rgba(35, 112, 68, 0.06);
+  border: 1px solid $border; border-radius: 12px;
+  font-size: 0.8125rem; font-weight: 600; color: $green-d;
+  svg { flex-shrink: 0; color: $green; }
+}
+
 // ── Stats rapides ─────────────────────────────────────────────
 .stats-row {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
