@@ -43,17 +43,16 @@ export class GroupInviteComponent implements OnInit {
   // ── Formulaire ────────────────────────────────────────────────────────────
   form = this.fb.nonNullable.group({
     label:            [''],
-    default_role:     ['member', Validators.required],
     expires_in_hours: [168, [Validators.required, Validators.min(1), Validators.max(720)]],
     max_uses:         [null as number | null],
   });
 
-  roles = [
-    { value: 'member',    label: 'Membre',       desc: 'Accès lecture, cotisations' },
-    { value: 'manager',   label: 'Gestionnaire', desc: 'Gestion des projets' },
-    { value: 'treasurer', label: 'Comptable',    desc: 'Gestion de la caisse' },
-    { value: 'admin',     label: 'Admin',        desc: 'Accès complet' },
-  ];
+  private static readonly ROLE_LABELS: Record<string, string> = {
+    member:    'Membre',
+    manager:   'Gestionnaire',
+    treasurer: 'Comptable',
+    admin:     'Admin',
+  };
 
   durations = [
     { hours: 24,  label: '24 heures' },
@@ -84,8 +83,8 @@ export class GroupInviteComponent implements OnInit {
     this.loading.set(true);
     this.errorMessage.set('');
 
-    const { label, default_role, expires_in_hours, max_uses } = this.form.getRawValue();
-    const body: Record<string, unknown> = { default_role, expires_in_hours };
+    const { label, expires_in_hours, max_uses } = this.form.getRawValue();
+    const body: Record<string, unknown> = { default_role: 'member', expires_in_hours };
     if (label.trim()) body['label']    = label.trim();
     if (max_uses)     body['max_uses'] = max_uses;
 
@@ -95,7 +94,7 @@ export class GroupInviteComponent implements OnInit {
         this.invites.update(list => [res, ...list]);
         this.loading.set(false);
         this.showForm.set(false);
-        this.form.reset({ default_role: 'member', expires_in_hours: 168 });
+        this.form.reset({ expires_in_hours: 168 });
         this.toast.success('Lien d\'invitation groupé créé !');
       },
       error: (err) => {
@@ -192,6 +191,6 @@ export class GroupInviteComponent implements OnInit {
   }
 
   roleLabel(role: string): string {
-    return this.roles.find(r => r.value === role)?.label ?? role;
+    return GroupInviteComponent.ROLE_LABELS[role] ?? role;
   }
 }
