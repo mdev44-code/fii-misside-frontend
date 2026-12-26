@@ -47,8 +47,11 @@ export class RegisterComponent implements OnInit {
   loading      = signal(false);
   validating   = signal(false);
   showPassword = signal(false);
-  errorMessage = signal(false); // boolean : true = afficher le bloc erreur générique
+  errorMessage = signal<string>(''); // non-vide = afficher le bloc d'erreur (message serveur ou repli)
   currentStep  = signal(1);
+
+  private static readonly FALLBACK_REGISTER_ERROR =
+    'Impossible de créer le compte. Vérifiez vos informations.';
 
   inviteMode = signal<'personal' | 'group' | null>(null);
   token      = signal<string | null>(null);
@@ -169,7 +172,7 @@ export class RegisterComponent implements OnInit {
     if (this.form.invalid) return;
 
     this.loading.set(true);
-    this.errorMessage.set(false);
+    this.errorMessage.set('');
 
     const { full_name, phone_number, email, password } = this.form.getRawValue();
 
@@ -189,9 +192,8 @@ export class RegisterComponent implements OnInit {
           this.toast.success('Bienvenue !');
           this.router.navigate(['/']);
         },
-        error: () => {
-          // Message toujours générique — ne révèle pas ce qui a échoué
-          this.errorMessage.set(true);
+        error: (err) => {
+          this.errorMessage.set(this.extractServerMessage(err));
           this.loading.set(false);
         },
       });
@@ -205,11 +207,19 @@ export class RegisterComponent implements OnInit {
           this.toast.success("Bienvenue dans l'association !");
           this.router.navigate(['/']);
         },
-        error: () => {
-          this.errorMessage.set(true);
+        error: (err) => {
+          this.errorMessage.set(this.extractServerMessage(err));
           this.loading.set(false);
         },
       });
     }
+  }
+
+  private extractServerMessage(err: any): string {
+    const serverMessage =
+      (err?.error && typeof err.error === 'object' && typeof err.error.message === 'string' && err.error.message)
+      || (typeof err?.error === 'string' && err.error)
+      || null;
+    return serverMessage || RegisterComponent.FALLBACK_REGISTER_ERROR;
   }
 }
