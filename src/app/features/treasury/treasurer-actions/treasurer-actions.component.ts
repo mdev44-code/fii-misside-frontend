@@ -13,6 +13,18 @@ import {catchError, of} from "rxjs";
 
 type ActionTab = 'deposit' | 'expense' | 'initialize';
 
+interface EligibleFamilyEntry {
+  id: string;
+  remaining_count: number;
+}
+
+interface EligibleResponse {
+  month: number;
+  year: number;
+  member_ids: string[];
+  families: EligibleFamilyEntry[];
+}
+
 @Component({
   selector: 'app-treasurer-actions',
   standalone: true,
@@ -53,21 +65,50 @@ export class TreasurerActionsComponent implements OnInit {
   families        = signal<Family[]>([]);
   selectedFamily  = signal<Family | null>(null);
 
+  // ── Éligibles cotisation ─────────────────────────────────────
+  eligibleLoaded      = signal(false);
+  eligibleError       = signal(false);
+  eligibleMonth       = signal<number>(new Date().getMonth() + 1);
+  eligibleYear        = signal<number>(new Date().getFullYear());
+  eligibleMemberIds   = signal<string[]>([]);
+  eligibleFamiliesInfo = signal<EligibleFamilyEntry[]>([]);
+
+  // Membres éligibles pour ce mois (intersection members ∩ member_ids).
+  eligibleMembers = computed(() => {
+    const ids = new Set(this.eligibleMemberIds());
+    return this.members().filter(m => ids.has(m.id));
+  });
+
+  // Familles ayant au moins un membre éligible, enrichies de remaining_count.
+  eligibleFamilies = computed<(Family & { remaining_count: number })[]>(() => {
+    const byId = new Map(this.families().map(f => [f.id, f]));
+    return this.eligibleFamiliesInfo()
+      .filter(e => e.remaining_count > 0)
+      .map(e => {
+        const fam = byId.get(e.id);
+        return fam ? { ...fam, remaining_count: e.remaining_count } : null;
+      })
+      .filter((f): f is Family & { remaining_count: number } => f !== null);
+  });
+
+  // remaining_count de la famille actuellement sélectionnée (pour l'aperçu).
+  selectedFamilyRemaining = computed<number>(() => {
+    const sel = this.selectedFamily();
+    if (!sel) return 0;
+    return this.eligibleFamiliesInfo().find(e => e.id === sel.id)?.remaining_count ?? 0;
+  });
+
   // ── État des dropdowns custom ────────────────────────────────
   openDropdown = signal<string | null>(null);
 
   // Valeurs sélectionnées (affichage)
   selectedMember  = signal<Member | null>(null);
-  selectedMonth   = signal<number>(new Date().getMonth() + 1);
-  selectedYear    = signal<number>(new Date().getFullYear());
   selectedProject = signal<Project | null>(null);
 
   depositForm = this.fb.nonNullable.group({
     member_id:          ['', Validators.required],
     amount:             [null as number | null, [Validators.required, Validators.min(1)]],
     description:        [''],
-    contribution_month: [new Date().getMonth() + 1],
-    contribution_year:  [new Date().getFullYear()],
   });
 
   expenseForm = this.fb.nonNullable.group({
@@ -81,29 +122,21 @@ export class TreasurerActionsComponent implements OnInit {
   });
 
   familyForm = this.fb.nonNullable.group({
-    family_id:          ['', Validators.required],
-    total_amount:       [null as number | null, [Validators.required, Validators.min(1)]],
-    contribution_month: [new Date().getMonth() + 1],
-    contribution_year:  [new Date().getFullYear()],
+    family_id:    ['', Validators.required],
+    total_amount: [null as number | null, [Validators.required, Validators.min(1)]],
   });
 
-  months = [
-    { value: 1, label: 'Janvier' }, { value: 2, label: 'Février' },
-    { value: 3, label: 'Mars' },    { value: 4, label: 'Avril' },
-    { value: 5, label: 'Mai' },     { value: 6, label: 'Juin' },
-    { value: 7, label: 'Juillet' }, { value: 8, label: 'Août' },
-    { value: 9, label: 'Septembre' },{ value: 10, label: 'Octobre' },
-    { value: 11, label: 'Novembre' },{ value: 12, label: 'Décembre' },
+  private monthLabels = [
+    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
   ];
-
-  years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
 
   initials(name: string): string {
     return name.split(' ').slice(0, 2).map(n => n[0]?.toUpperCase() ?? '').join('');
   }
 
   monthLabel(v: number): string {
-    return this.months.find(m => m.value === v)?.label ?? '';
+    return this.monthLabels[v - 1] ?? '';
   }
 
   ngOnInit() {
@@ -145,6 +178,28 @@ export class TreasurerActionsComponent implements OnInit {
     this.api.get<Family[]>('/families')
       .pipe(catchError(() => of([] as Family[])))
       .subscribe(f => this.families.set(f));
+
+    this.loadEligible();
+  }
+
+  loadEligible() {
+    this.eligibleError.set(false);
+    this.eligibleLoaded.set(false);
+    this.api.get<EligibleResponse>('/treasury/eligible')
+      .pipe(catchError(() => of(null as EligibleResponse | null)))
+      .subscribe(res => {
+        if (!res) {
+          this.eligibleError.set(true);
+          this.eligibleMemberIds.set([]);
+          this.eligibleFamiliesInfo.set([]);
+          return;
+        }
+        this.eligibleMonth.set(res.month);
+        this.eligibleYear.set(res.year);
+        this.eligibleMemberIds.set(res.member_ids ?? []);
+        this.eligibleFamiliesInfo.set(res.families ?? []);
+        this.eligibleLoaded.set(true);
+      });
   }
 
   // ── Gestion dropdowns ────────────────────────────────────────
@@ -153,31 +208,22 @@ export class TreasurerActionsComponent implements OnInit {
     this.openDropdown.set(this.openDropdown() === name ? null : name);
   }
 
-  selectMember(m: Member) {
+  selectMember(m: Member, e: Event) {
+    e.stopPropagation();
     this.selectedMember.set(m);
     this.depositForm.patchValue({ member_id: m.id });
     this.openDropdown.set(null);
   }
 
-  selectMonthVal(v: number) {
-    this.selectedMonth.set(v);
-    this.depositForm.patchValue({ contribution_month: v });
-    this.openDropdown.set(null);
-  }
-
-  selectYearVal(v: number) {
-    this.selectedYear.set(v);
-    this.depositForm.patchValue({ contribution_year: v });
-    this.openDropdown.set(null);
-  }
-
-  selectProject(p: Project | null) {
+  selectProject(p: Project | null, e: Event) {
+    e.stopPropagation();
     this.selectedProject.set(p);
     this.expenseForm.patchValue({ project_id: p?.id ?? '' });
     this.openDropdown.set(null);
   }
 
-  selectFamily(f: Family) {
+  selectFamily(f: Family, e: Event) {
+    e.stopPropagation();
     this.selectedFamily.set(f);
     this.familyForm.patchValue({ family_id: f.id });
     this.openDropdown.set(null);
@@ -226,8 +272,8 @@ export class TreasurerActionsComponent implements OnInit {
     if (this.familyForm.invalid) { this.familyForm.markAllAsTouched(); return; }
     this.loading.set(true);
     this.errorMessage.set('');
-    const { family_id, total_amount, contribution_month, contribution_year } = this.familyForm.getRawValue();
-    const body = { family_id, total_amount, contribution_month, contribution_year };
+    const { family_id, total_amount } = this.familyForm.getRawValue();
+    const body = { family_id, total_amount };
 
     this.api.post<FamilyContributionResponse>(`/families/${family_id}/contribution`, body).subscribe({
       next: (res) => {
@@ -238,6 +284,11 @@ export class TreasurerActionsComponent implements OnInit {
       error: (err) => {
         this.errorMessage.set(err?.error?.message ?? 'Une erreur est survenue.');
         this.loading.set(false);
+        if (err?.status === 409) {
+          this.selectedFamily.set(null);
+          this.familyForm.patchValue({ family_id: '' });
+          this.loadEligible();
+        }
       },
     });
   }
@@ -246,8 +297,8 @@ export class TreasurerActionsComponent implements OnInit {
     if (this.depositForm.invalid) { this.depositForm.markAllAsTouched(); return; }
     this.loading.set(true);
     this.errorMessage.set('');
-    const { member_id, amount, description, contribution_month, contribution_year } = this.depositForm.getRawValue();
-    const body: Record<string, unknown> = { member_id, amount, contribution_month, contribution_year };
+    const { member_id, amount, description } = this.depositForm.getRawValue();
+    const body: Record<string, unknown> = { member_id, amount };
     if (description.trim()) body['description'] = description.trim();
 
     this.api.post('/treasury/deposit', body).subscribe({
@@ -259,6 +310,11 @@ export class TreasurerActionsComponent implements OnInit {
       error: (err) => {
         this.errorMessage.set(err?.error?.message ?? 'Une erreur est survenue.');
         this.loading.set(false);
+        if (err?.status === 409) {
+          this.selectedMember.set(null);
+          this.depositForm.patchValue({ member_id: '' });
+          this.loadEligible();
+        }
       },
     });
   }
