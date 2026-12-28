@@ -1,0 +1,104 @@
+<section class="th-section">
+
+  <!-- En-tête -->
+  <div class="th-head">
+    <h2 class="th-title">Historique</h2>
+    @if (!firstLoading() && !error()) {
+      <span class="th-count">{{ countLabel() }}</span>
+    }
+  </div>
+
+  <!-- Barre de filtres -->
+  <div class="th-filters" role="tablist">
+    @for (f of filters; track f.key) {
+      <button type="button"
+              class="th-filter"
+              [class.th-filter--active]="activeFilter() === f.key"
+              [attr.aria-pressed]="activeFilter() === f.key"
+              [attr.aria-label]="f.label"
+              [title]="f.label"
+              (click)="setFilter(f.key)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path [attr.d]="f.icon"></path>
+        </svg>
+      </button>
+    }
+  </div>
+
+  <!-- Contenu -->
+  @if (firstLoading()) {
+    <div class="th-skels">
+      @for (i of [1,2,3,4,5]; track i) {
+        <div class="th-skel"></div>
+      }
+    </div>
+  } @else if (error() && operations().length === 0) {
+    <div class="th-state th-state--error">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <p>Impossible de charger l'historique.</p>
+      <button type="button" class="th-retry" (click)="retry()">Réessayer</button>
+    </div>
+  } @else if (operations().length === 0) {
+    <div class="th-state">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+      </svg>
+      <p>{{ emptyLabel() }}</p>
+    </div>
+  } @else {
+    <div class="th-list">
+      @for (g of groups(); track g.title) {
+        <h3 class="th-group">{{ g.title }}</h3>
+        @for (op of g.items; track op.id) {
+          <button type="button" class="th-card"
+                  [attr.aria-label]="op.typeLabel + ' — ' + op.title"
+                  (click)="openDetail(op.id, $event)">
+            <span class="th-card__icon" [style.background]="op.tint" [style.color]="op.color">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path [attr.d]="op.icon"></path>
+              </svg>
+            </span>
+            <span class="th-card__main">
+              <span class="th-card__title">{{ op.title }}</span>
+              <span class="th-card__when">{{ op.when }}</span>
+              @if (op.extra) {
+                <span class="th-card__extra">{{ op.extra }}</span>
+              }
+              @if (op.project) {
+                <span class="th-card__project">{{ op.project }}</span>
+              }
+            </span>
+            <span class="th-card__amount" [style.color]="op.color">
+              {{ op.amountSign }}{{ op.amount | fcfa }}
+            </span>
+          </button>
+        }
+      }
+
+      <!-- Sentinelle + indicateur bas de liste -->
+      <div class="th-sentinel-wrap">
+        <div #sentinel class="th-sentinel" aria-hidden="true"></div>
+        @if (moreLoading()) {
+          <div class="th-more">
+            <span class="th-spinner" aria-hidden="true"></span>
+            <span>Chargement…</span>
+          </div>
+        }
+        @if (error() && operations().length > 0) {
+          <div class="th-more th-more--error">
+            <span>Impossible de charger la suite.</span>
+            <button type="button" class="th-retry th-retry--sm" (click)="retry()">Réessayer</button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</section>
+
+<app-operation-detail-panel
+  [operationId]="openId()"
+  [trigger]="openTrigger()"
+  (closed)="closeDetail()">
+</app-operation-detail-panel>

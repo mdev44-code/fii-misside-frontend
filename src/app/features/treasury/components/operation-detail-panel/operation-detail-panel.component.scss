@@ -1,0 +1,182 @@
+$green:   rgb(35, 112, 68);
+$cream:   rgb(245, 240, 232);
+$sheet:   #fbf9f5;
+$ink:     #0d1a10;
+$dim:     #55665a;
+$border:  rgba(35, 112, 68, 0.13);
+$divider: rgba(35, 112, 68, 0.10);
+
+:host {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+// Z-index au-dessus de la bottom-nav (100).
+.odp-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+
+.odp-backdrop {
+  position: absolute; inset: 0;
+  background: rgba(13, 26, 16, 0.45);
+  border: 0; padding: 0; cursor: pointer;
+}
+
+.odp-panel {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  max-height: 88dvh;
+  overflow-y: auto;
+  padding: 10px 20px calc(28px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  background: $sheet;
+  border-radius: 26px 26px 0 0;
+  display: flex; flex-direction: column; gap: 16px;
+  outline: none;
+  animation: odp-up 220ms ease-out;
+}
+
+@keyframes odp-up {
+  from { transform: translateY(16%); opacity: 0; }
+  to   { transform: translateY(0);   opacity: 1; }
+}
+
+@keyframes odp-in {
+  from { transform: translateY(8px) scale(0.98); opacity: 0; }
+  to   { transform: translateY(0)   scale(1);    opacity: 1; }
+}
+
+// ≥ 768px : boîte centrée.
+@media (min-width: 768px) {
+  .odp-overlay { align-items: center; padding: 1rem; }
+  .odp-panel {
+    max-width: 480px;
+    max-height: min(88dvh, 720px);
+    border-radius: 20px;
+    padding: 14px 24px 28px;
+    animation: odp-in 180ms ease-out;
+  }
+  .odp-grabber { display: none; }
+}
+
+.odp-grabber {
+  align-self: center;
+  width: 40px; height: 4px; flex-shrink: 0;
+  border-radius: 4px;
+  background: rgba(13, 26, 16, 0.18);
+}
+
+.odp-close-row {
+  display: flex; justify-content: flex-end;
+  margin: -8px -8px -26px 0;
+}
+
+.odp-close {
+  width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; background: transparent; color: $dim;
+  cursor: pointer; border-radius: 10px;
+
+  &:hover { background: rgba(13, 26, 16, 0.05); color: $ink; }
+  &:focus-visible { outline: 2px solid $green; outline-offset: 2px; }
+}
+
+.odp-head {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 6px; text-align: center;
+}
+
+.odp-icon {
+  width: 56px; height: 56px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+.odp-type {
+  font-size: 13px; font-weight: 600; color: $dim;
+}
+
+.odp-amount {
+  font-family: 'Sora', sans-serif;
+  font-size: 30px; font-weight: 800;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.odp-full {
+  font-size: 12px; color: $dim;
+}
+
+.odp-lines {
+  display: flex; flex-direction: column;
+  background: #ffffff; border: 1px solid $border;
+  border-radius: 16px; padding: 4px 14px;
+
+  &__title {
+    padding: 10px 0 4px;
+    font-size: 12px; font-weight: 700; color: $dim;
+  }
+
+  &__row {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 10px 0; border-top: 1px solid $divider;
+    font-size: 14px;
+  }
+
+  &__label { min-width: 0; overflow-wrap: anywhere; }
+  &__value { font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+}
+
+.odp-rows {
+  display: flex; flex-direction: column;
+  background: #ffffff; border: 1px solid $border;
+  border-radius: 16px; padding: 2px 14px;
+
+  &__row {
+    display: flex; justify-content: space-between; gap: 16px;
+    padding: 12px 0; border-bottom: 1px solid $divider;
+    font-size: 13px;
+
+    &:last-child { border-bottom: 0; }
+  }
+
+  &__label { flex-shrink: 0; color: $dim; }
+  &__value {
+    min-width: 0; text-align: right; font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+.odp-state {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 12px; padding: 32px 12px 20px; text-align: center;
+  color: $dim;
+
+  p { font-size: 14px; }
+
+  &--error svg { color: #dc2626; }
+}
+
+.odp-spinner {
+  width: 24px; height: 24px; border-radius: 50%;
+  border: 2.5px solid rgba(35,112,68,0.2);
+  border-top-color: $green;
+  animation: odp-spin 0.8s linear infinite;
+}
+
+@keyframes odp-spin {
+  to { transform: rotate(360deg); }
+}
+
+.odp-retry {
+  padding: 0.5rem 1rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.8125rem; font-weight: 600;
+  color: #fff; background: $green;
+  border: 0; border-radius: 10px; cursor: pointer;
+
+  &:hover { background: rgb(22, 78, 47); }
+  &:focus-visible { outline: 2px solid $green; outline-offset: 2px; }
+}
