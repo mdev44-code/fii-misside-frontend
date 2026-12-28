@@ -60,14 +60,6 @@ export class TreasurerActionsComponent implements OnInit {
   balanceLoaded      = signal(false);
   balanceInitialized = signal(false);
 
-  // L'onglet « Initialiser » n'apparaît que si le solde a été chargé
-  // avec succès et que la caisse n'est pas encore initialisée.
-  canShowInit = computed(() => this.balanceLoaded() && !this.balanceInitialized());
-
-  // Les onglets Dépôt et Dépense ne sont disponibles qu'une fois la caisse
-  // initialisée.
-  canShowActions = computed(() => this.balanceLoaded() && this.balanceInitialized());
-
   // ── Sous-onglets cotisation : individuelle / famille ─────────
   depositTab = signal<'individual' | 'family'>('individual');
 
@@ -399,16 +391,6 @@ export class TreasurerActionsComponent implements OnInit {
   closeAllDropdowns() { this.openDropdown.set(null); }
 
   // ── Helpers ──────────────────────────────────────────────────
-  switchTab(tab: ActionTab) {
-    // Verrou : Dépôt, Dépense et Arriérés inaccessibles tant que la caisse
-    // n'est pas initialisée.
-    if (!this.balanceInitialized() && (tab === 'deposit' || tab === 'expense' || tab === 'arrears')) {
-      return;
-    }
-    this.activeTab.set(tab);
-    this.errorMessage.set('');
-  }
-
   isDepositInvalid(field: string): boolean {
     const ctrl = this.depositForm.get(field);
     return !!(ctrl?.invalid && ctrl?.touched);
