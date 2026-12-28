@@ -134,11 +134,14 @@
             @if (isDepositInvalid('amount')) { <span class="field-error">Montant requis (> 0)</span> }
           </div>
 
-          <div class="field-group">
-            <label class="field-label">Note <span class="opt">optionnel</span></label>
+          <div class="field-group" [class.field-group--error]="isDepositInvalid('description')">
+            <label class="field-label">
+              Note <span class="opt">optionnel</span>
+              <span class="field-counter">{{ depositForm.get('description')!.value.length }}/100</span>
+            </label>
             <div class="field-wrap">
               <svg class="field-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>
-              <input class="field-input" type="text" formControlName="description" placeholder="Ex: cotisation avril reçue via Wave" />
+              <input class="field-input" type="text" formControlName="description" maxlength="100" placeholder="Ex: cotisation avril reçue via Wave" />
             </div>
           </div>
 
@@ -279,10 +282,13 @@
       </div>
 
       <div class="field-group" [class.field-group--error]="isExpenseInvalid('description')">
-        <label class="field-label">Description <span class="req">*</span></label>
+        <label class="field-label">
+          Description <span class="req">*</span>
+          <span class="field-counter">{{ expenseForm.get('description')!.value.length }}/100</span>
+        </label>
         <div class="field-wrap">
           <svg class="field-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>
-          <input class="field-input" type="text" formControlName="description" placeholder="Ex: achat matériel réunion" />
+          <input class="field-input" type="text" formControlName="description" maxlength="100" placeholder="Ex: achat matériel réunion" />
         </div>
         @if (isExpenseInvalid('description')) { <span class="field-error">Description requise (min 5 caractères)</span> }
       </div>

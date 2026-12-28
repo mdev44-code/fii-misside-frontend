@@ -118,12 +118,12 @@ export class TreasurerActionsComponent implements OnInit {
   depositForm = this.fb.nonNullable.group({
     member_id:          ['', Validators.required],
     amount:             [null as number | null, [Validators.required, Validators.min(1)]],
-    description:        [''],
+    description:        ['', [Validators.maxLength(100)]],
   });
 
   expenseForm = this.fb.nonNullable.group({
     amount:      [null as number | null, [Validators.required, Validators.min(1)]],
-    description: ['', [Validators.required, Validators.minLength(5)]],
+    description: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(100)]],
     project_id:  [''],
   });
 

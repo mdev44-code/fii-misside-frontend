@@ -1,0 +1,67 @@
+@if (operationId()) {
+  <div class="odp-overlay" role="dialog" aria-modal="true" aria-labelledby="odp-title">
+    <button type="button" class="odp-backdrop" aria-label="Fermer le détail" (click)="onBackdropClick()"></button>
+
+    <div class="odp-panel" #panel tabindex="-1">
+      <div class="odp-grabber" aria-hidden="true"></div>
+
+      <div class="odp-close-row">
+        <button type="button" class="odp-close" data-close-btn
+                aria-label="Fermer" (click)="onCloseClick()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"></path>
+          </svg>
+        </button>
+      </div>
+
+      @if (loading()) {
+        <div class="odp-state">
+          <span class="odp-spinner" aria-hidden="true"></span>
+          <p>Chargement du détail…</p>
+        </div>
+      } @else if (error()) {
+        <div class="odp-state odp-state--error">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <p>Impossible de charger les détails de l'opération.</p>
+          <button type="button" class="odp-retry" (click)="retry()">Réessayer</button>
+        </div>
+      } @else if (detail()) {
+        <div class="odp-head">
+          <span class="odp-icon" [style.background]="look().tint" [style.color]="look().color">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path [attr.d]="look().icon"></path>
+            </svg>
+          </span>
+          <span class="odp-type" id="odp-title">{{ titleLabel() }}</span>
+          <span class="odp-amount" [style.color]="look().color">
+            {{ amountDisplay() }}{{ detail()!.amount | fcfa }}
+          </span>
+          <span class="odp-full">{{ fullWhen() }}</span>
+        </div>
+
+        @if (showLines()) {
+          <div class="odp-lines">
+            <span class="odp-lines__title">{{ linesTitle() }}</span>
+            @for (l of displayLines(); track $index) {
+              <div class="odp-lines__row">
+                <span class="odp-lines__label">{{ l.label }}</span>
+                <span class="odp-lines__value">{{ l.amount | fcfa }}</span>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="odp-rows">
+          @for (r of rows(); track r.label) {
+            <div class="odp-rows__row">
+              <span class="odp-rows__label">{{ r.label }}</span>
+              <span class="odp-rows__value">{{ r.value }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}

@@ -185,6 +185,55 @@ export interface ExpenseRequest {
   project_id?: string;
 }
 
+// ─── HISTORIQUE OPÉRATIONS CAISSE ─────────────────────────────────────────────
+
+export type TreasuryOperationKind =
+  | 'deposit'
+  | 'family'
+  | 'arrears'
+  | 'expense'
+  | 'init';
+
+export interface TreasuryOperationMonth {
+  month: number;
+  year: number;
+}
+
+export interface TreasuryOperation {
+  id: string;
+  kind: TreasuryOperationKind;
+  amount: number;
+  balance_after: number;
+  performed_at: string;
+  performed_by_name: string | null;
+  member_name: string | null;
+  family_name: string | null;
+  member_count: number | null;
+  months: TreasuryOperationMonth[] | null;
+  description: string | null;
+  project_title: string | null;
+}
+
+export interface TreasuryOperationLine {
+  member_name: string | null;
+  amount: number;
+  month: number | null;
+  year: number | null;
+}
+
+export interface TreasuryOperationDetail extends TreasuryOperation {
+  reference: string;
+  balance_before: number | null;
+  note: string | null;
+  lines: TreasuryOperationLine[];
+}
+
+export interface TreasuryOperationsPage {
+  operations: TreasuryOperation[];
+  next_cursor: string | null;
+  total: number;
+}
+
 // ─── COTISATIONS ─────────────────────────────────────────────────────────────
 
 export interface Contribution {

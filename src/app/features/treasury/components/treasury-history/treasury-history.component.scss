@@ -1,0 +1,217 @@
+$green:   rgb(35, 112, 68);
+$green-d: rgb(22, 78, 47);
+$ink:     #0d1a10;
+$dim:     #55665a;
+$border:  rgba(35, 112, 68, 0.13);
+
+:host {
+  display: block;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.th-section { display: flex; flex-direction: column; gap: 12px; }
+
+// ── En-tête ───────────────────────────────────────────────────
+.th-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 1rem;
+}
+
+.th-title {
+  font-family: 'Sora', sans-serif;
+  font-size: 1.25rem; font-weight: 800;
+  color: $ink;
+}
+
+.th-count {
+  font-size: 0.75rem; color: $dim;
+}
+
+// ── Filtres (barre à colonnes égales) ─────────────────────────
+.th-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid $border;
+  border-radius: 999px;
+}
+
+.th-filter {
+  min-width: 0;
+  min-height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 999px;
+  background: transparent;
+  color: $dim;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  // Les :hover ne s'appliquent qu'aux boutons non actifs.
+  &:not(.th-filter--active):hover {
+    background: rgba(35, 112, 68, 0.08);
+    color: $green;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $green;
+    outline-offset: 2px;
+  }
+
+  &--active {
+    background: $green;
+    color: #ffffff;
+  }
+}
+
+// ── Liste ─────────────────────────────────────────────────────
+.th-list { display: flex; flex-direction: column; gap: 8px; }
+
+.th-group {
+  margin: 10px 4px 2px;
+  font-size: 0.75rem; font-weight: 700;
+  color: $dim;
+  text-transform: none;
+}
+
+.th-card {
+  // Vrai <button> : enlever les styles natifs.
+  appearance: none;
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 68px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px;
+  text-align: left;
+  font: inherit; color: $ink;
+  background: #ffffff;
+  border: 1px solid $border;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: background 0.12s, transform 0.08s;
+
+  &:hover { background: rgba(35, 112, 68, 0.03); }
+  &:active { transform: scale(0.995); }
+
+  &:focus-visible {
+    outline: 2px solid $green;
+    outline-offset: 2px;
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    width: 42px; height: 42px;
+    border-radius: 13px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  &__main {
+    flex: 1; min-width: 0;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+
+  &__title {
+    font-size: 0.875rem; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  &__when {
+    font-size: 0.75rem; color: $dim;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  &__extra {
+    font-size: 0.75rem; font-weight: 600; color: $ink;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  &__project {
+    display: inline-flex; align-self: flex-start;
+    margin-top: 2px;
+    padding: 1px 7px;
+    font-size: 0.625rem; font-weight: 600;
+    background: rgba(30, 90, 180, 0.08); color: #1e3a8a;
+    border-radius: 999px;
+    max-width: 100%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  &__amount {
+    flex-shrink: 0;
+    font-family: 'Sora', sans-serif;
+    font-size: 0.875rem; font-weight: 700;
+    white-space: nowrap;
+  }
+}
+
+// ── Sentinelle / indicateur ────────────────────────────────────
+.th-sentinel-wrap {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 8px 0 4px;
+  gap: 8px;
+}
+
+.th-sentinel { width: 1px; height: 1px; }
+
+.th-more {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  font-size: 0.75rem; color: $dim;
+
+  &--error {
+    gap: 0.75rem;
+    color: #b91c1c;
+  }
+}
+
+.th-spinner {
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid rgba(35, 112, 68, 0.2);
+  border-top-color: $green;
+  animation: th-spin 0.8s linear infinite;
+}
+
+@keyframes th-spin { to { transform: rotate(360deg); } }
+
+// ── États ─────────────────────────────────────────────────────
+.th-state {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 10px; padding: 2.5rem 1rem;
+  text-align: center;
+  color: $dim;
+  font-size: 0.875rem;
+
+  svg { opacity: 0.45; }
+
+  &--error svg { opacity: 1; color: #dc2626; }
+}
+
+.th-retry {
+  padding: 0.5rem 1rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.8125rem; font-weight: 600;
+  color: #fff; background: $green;
+  border: 0; border-radius: 10px;
+  cursor: pointer;
+
+  &:hover { background: $green-d; }
+  &:focus-visible { outline: 2px solid $green; outline-offset: 2px; }
+
+  &--sm { padding: 0.25rem 0.75rem; font-size: 0.75rem; }
+}
+
+// ── Squelettes ────────────────────────────────────────────────
+.th-skels { display: flex; flex-direction: column; gap: 8px; }
+
+@keyframes th-shimmer {
+  0%   { background-position: -600px 0; }
+  100% { background-position: 600px 0; }
+}
+
+.th-skel {
+  height: 68px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(35,112,68,0.06) 25%, rgba(35,112,68,0.13) 50%, rgba(35,112,68,0.06) 75%);
+  background-size: 600px 100%;
+  animation: th-shimmer 1.4s infinite linear;
+}
