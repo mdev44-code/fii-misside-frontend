@@ -78,36 +78,68 @@
   <!-- ── Stats rapides (indépendantes du filtre et de la pagination) ─ -->
   @if (!loadingSummary()) {
     <div class="stats-row">
-      <div class="stat-mini stat-mini--deposit">
-        <div class="stat-mini__icon">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
+      @if (auth.isTreasurer()) {
+        <a routerLink="/contributions/status" class="stat-mini stat-mini--deposit stat-mini--link">
+          <div class="stat-mini__icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </div>
+          <div class="stat-mini__body">
+            <p class="stat-mini__label">
+              @if (summary()) {
+                Cotisations · {{ summaryMonthLabel() }}
+              } @else {
+                Cotisations
+              }
+            </p>
+            <p class="stat-mini__value">
+              @if (summary()) {
+                {{ summary()!.month_contributions | fcfa }}
+              } @else {
+                —
+              }
+            </p>
+            <p class="stat-mini__count stat-mini__count--link">
+              Voir les mois
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </p>
+          </div>
+        </a>
+      } @else {
+        <div class="stat-mini stat-mini--deposit">
+          <div class="stat-mini__icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </div>
+          <div>
+            <p class="stat-mini__label">
+              @if (summary()) {
+                Cotisations · {{ summaryMonthLabel() }}
+              } @else {
+                Cotisations
+              }
+            </p>
+            <p class="stat-mini__value">
+              @if (summary()) {
+                {{ summary()!.month_contributions | fcfa }}
+              } @else {
+                —
+              }
+            </p>
+            <p class="stat-mini__count">
+              @if (summary()) {
+                {{ summary()!.month_contributions_count }} opération(s)
+              } @else {
+                —
+              }
+            </p>
+          </div>
         </div>
-        <div>
-          <p class="stat-mini__label">
-            @if (summary()) {
-              Cotisations · {{ summaryMonthLabel() }}
-            } @else {
-              Cotisations
-            }
-          </p>
-          <p class="stat-mini__value">
-            @if (summary()) {
-              {{ summary()!.month_contributions | fcfa }}
-            } @else {
-              —
-            }
-          </p>
-          <p class="stat-mini__count">
-            @if (summary()) {
-              {{ summary()!.month_contributions_count }} opération(s)
-            } @else {
-              —
-            }
-          </p>
-        </div>
-      </div>
+      }
       <div class="stat-mini stat-mini--expense">
         <div class="stat-mini__icon">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">

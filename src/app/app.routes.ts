@@ -77,8 +77,15 @@ export const routes: Routes = [
       },
       {
         path: 'contributions/status',
+        canActivate: [roleGuard(['treasurer', 'admin'])],
         loadComponent: () => import('./features/contributions/contribution-status/contribution-status.component')
           .then(m => m.ContributionStatusComponent),
+      },
+      {
+        path: 'contributions/status/:year/:month',
+        canActivate: [roleGuard(['treasurer', 'admin'])],
+        loadComponent: () => import('./features/contributions/contribution-month-detail/contribution-month-detail.component')
+          .then(m => m.ContributionMonthDetailComponent),
       },
 
       // Projets

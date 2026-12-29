@@ -195,6 +195,21 @@ $red-bg:   rgba(220, 38, 38, 0.08);
   @media (max-width: 479px) { font-size: 0.625rem; }
 }
 
+// Variante lien (trésorier/admin) : même taille, mêmes gouttières.
+.stat-mini--link {
+  text-decoration: none; color: inherit;
+  transition: background 0.15s, border-color 0.15s;
+
+  &:hover { background: rgba(255,255,255,0.85); border-color: rgba(35,112,68,0.22); }
+  &:active { background: $green-xl; }
+}
+.stat-mini__body { min-width: 0; }
+.stat-mini__count--link {
+  display: inline-flex; align-items: center; gap: 2px;
+  color: $green-d; font-weight: 700;
+  svg { flex-shrink: 0; }
+}
+
 // ── Skeleton solde ────────────────────────────────────────────
 @keyframes shimmer {
   0%   { background-position: -600px 0; }
