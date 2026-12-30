@@ -113,8 +113,9 @@
           <a [routerLink]="['/members', member.id]" class="card">
 
             <div class="card__avatar-wrap">
-              @if (member.profile_picture_url) {
-                <img class="card__photo" [src]="member.profile_picture_url" [alt]="member.full_name" />
+              @if (brokenImg.isUsable(member.profile_picture_url)) {
+                <img class="card__photo" [src]="member.profile_picture_url" [alt]="member.full_name"
+                     (error)="brokenImg.markBroken(member.profile_picture_url)" />
               } @else {
                 <div class="card__initials" [attr.data-role]="roleColor(member.role)">
                   {{ initials(member.full_name) }}

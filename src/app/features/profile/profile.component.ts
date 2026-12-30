@@ -9,6 +9,7 @@ import {PhonePipe} from "../../shared/pipes/phone.pipe";
 import {ApiService} from "../../core/services/api.service";
 import {HttpClient, HttpHeaders} from "@angular/common/http";
 import {ToastService} from "../../core/services/toast.service";
+import {BrokenImageService} from "../../core/services/broken-image.service";
 import {AuthService} from "../../core/auth/auth.service";
 import {Member} from "../../shared/models";
 import {catchError, of} from "rxjs";
@@ -27,6 +28,7 @@ export class ProfileComponent implements OnInit {
   private api   = inject(ApiService);
   private http  = inject(HttpClient);
   private toast = inject(ToastService);
+  brokenImg     = inject(BrokenImageService);
   auth          = inject(AuthService);
 
   @ViewChild('fileInput') fileInputRef!: ElementRef<HTMLInputElement>;

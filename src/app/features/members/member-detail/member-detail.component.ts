@@ -2,6 +2,7 @@ import {Component, inject, OnInit, signal} from '@angular/core';
 import {Member} from "../../../shared/models";
 import {ActivatedRoute, Router, RouterLink} from "@angular/router";
 import {ApiService} from "../../../core/services/api.service";
+import {BrokenImageService} from "../../../core/services/broken-image.service";
 import {AuthService} from "../../../core/auth/auth.service";
 import {catchError, of} from "rxjs";
 import {CommonModule} from "@angular/common";
@@ -23,6 +24,7 @@ export class MemberDetailComponent implements OnInit {
   private router = inject(Router);
   private api    = inject(ApiService);
   private toast  = inject(ToastService);
+  brokenImg      = inject(BrokenImageService);
   auth           = inject(AuthService);
 
   loading        = signal(true);
