@@ -44,13 +44,13 @@
 
     <!-- Période -->
     @if (eligibleLoaded()) {
-      <div class="period-pill">
+      <div class="period-pill period-pill--single">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
         </svg>
-        Cotisation de <strong>{{ monthLabel(eligibleMonth()) }} {{ eligibleYear() }}</strong>
-        · Mode
-        @if (contributionMode() === 'fixed') { <strong>fixe</strong> } @else { <strong>libre</strong> }
+        <span class="period-pill__text">
+          Cotisation de <strong>{{ monthLabel(eligibleMonth()) }} {{ eligibleYear() }}</strong>
+        </span>
       </div>
     }
 
@@ -65,7 +65,7 @@
               <div class="custom-select__trigger">
                 <svg class="custom-select__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 <span [class.custom-select__placeholder]="!selectedMember()">
-                  {{ selectedMember() ? (selectedMember()!.full_name + ' — ' + (selectedMember()!.phone_number | phone)) : 'Sélectionner un membre…' }}
+                  {{ selectedMember() ? selectedMember()!.full_name : 'Sélectionner un membre…' }}
                 </span>
                 <svg class="custom-select__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
               </div>
@@ -285,8 +285,12 @@
                   }
                 </ul>
                 <div class="blocker-box__actions">
-                  <a routerLink="/settings" class="blocker-box__link">Paramètres</a>
-                  <button type="button" class="blocker-box__link" (click)="goToArrearsTab()">Aller aux arriérés</button>
+                  @if (familyBlockersHasNoCategory()) {
+                    <a routerLink="/settings" class="blocker-box__link">Paramètres</a>
+                  }
+                  @if (familyBlockersHasArrears()) {
+                    <button type="button" class="blocker-box__link" (click)="goToArrearsTab()">Aller aux arriérés</button>
+                  }
                 </div>
               </div>
             } @else if (selectedFamilyPendingBreakdown().length === 0) {
@@ -448,20 +452,6 @@
   @if (activeTab() === 'arrears') {
     <div class="form-card">
       <div class="form">
-
-        <!-- Mode (lecture seule) -->
-        @if (arrearsLoaded()) {
-          <div class="period-pill">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-            </svg>
-            @if (contributionMode() === 'fixed') {
-              Réglage actuel <strong>fixe</strong>
-            } @else {
-              Réglage actuel <strong>libre</strong>
-            }
-          </div>
-        }
 
         <!-- Sélecteur membre -->
         <div class="field-group">

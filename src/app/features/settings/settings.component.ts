@@ -353,6 +353,47 @@ export class SettingsComponent implements OnInit {
     this.assignCategoryId.set((e.target as HTMLSelectElement).value || null);
   }
 
+  // Choix d'une catégorie dans la modale "Affecter" via une carte cliquable.
+  selectAssignCategory(id: string) {
+    this.assignCategoryId.set(id);
+  }
+
+  // Navigation clavier sur la liste radiogroup "Affecter".
+  onAssignCategoryKey(e: KeyboardEvent, index: number) {
+    const cats = this.categories();
+    if (cats.length === 0) return;
+    let targetIndex: number | null = null;
+    switch (e.key) {
+      case 'ArrowDown':
+      case 'ArrowRight':
+        targetIndex = (index + 1) % cats.length;
+        break;
+      case 'ArrowUp':
+      case 'ArrowLeft':
+        targetIndex = (index - 1 + cats.length) % cats.length;
+        break;
+      case 'Home':
+        targetIndex = 0;
+        break;
+      case 'End':
+        targetIndex = cats.length - 1;
+        break;
+      case ' ':
+      case 'Enter':
+        this.selectAssignCategory(cats[index].id);
+        e.preventDefault();
+        return;
+      default:
+        return;
+    }
+    if (targetIndex === null) return;
+    e.preventDefault();
+    const next = cats[targetIndex];
+    this.selectAssignCategory(next.id);
+    const el = document.getElementById(`assign-cat-${next.id}`);
+    el?.focus();
+  }
+
   confirmAssignUnclassified() {
     if (this.saving()) return;
     const m = this.modal();

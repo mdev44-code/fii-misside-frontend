@@ -12,7 +12,7 @@ import {ToastService} from "../../../core/services/toast.service";
 import {
   Member, Project, Family, FamilyContributionResponse, TreasuryBalance,
   ArrearsMember, ArrearsResponse, ContributionMode, PayArrearsMonth,
-  MonthDetail, MonthMember,
+  MonthDetail, MonthMember, UnclassifiedResponse,
 } from "../../../shared/models";
 import {catchError, of} from "rxjs";
 
@@ -86,6 +86,13 @@ export class TreasurerActionsComponent implements OnInit {
   monthDetail = signal<MonthDetail | null>(null);
   monthDetailLoaded = signal(false);
 
+  // ── Membres sans catégorie (source de vérité) ────────────────
+  // Un membre a une catégorie s'il n'est PAS dans cette liste.
+  // On ne se base plus sur `category_id` du détail du mois : il reste `null`
+  // si le mois a été payé avant que le membre ne soit classé.
+  unclassifiedIds = signal<Set<string>>(new Set<string>());
+  unclassifiedLoaded = signal(false);
+
   // ── Sous-onglets cotisation : individuelle / famille ─────────
   depositTab = signal<'individual' | 'family'>('individual');
 
@@ -140,7 +147,12 @@ export class TreasurerActionsComponent implements OnInit {
 
   selectedMemberHasCategory = computed<boolean>(() => {
     if (this.contributionMode() !== 'fixed') return true;
-    return (this.selectedMemberInfo()?.category_id ?? null) !== null;
+    const sel = this.selectedMember();
+    if (!sel) return true;
+    // Source de vérité : la liste des non classés. `category_id` du détail du
+    // mois est `null` si le membre a payé avant d'être rangé, ce qui ne doit
+    // pas le faire passer pour "sans catégorie".
+    return !this.unclassifiedIds().has(sel.id);
   });
 
   // Seuls les arriérés en mode "fixed" bloquent une cotisation courante.
@@ -234,14 +246,15 @@ export class TreasurerActionsComponent implements OnInit {
   arrearsAnyChecked = computed(() => this.arrearsEntries().some(e => e.checked));
 
   // Membre sélectionné a-t-il une catégorie (nécessaire pour mois "fixed" et
-  // mois en cours).
+  // mois en cours). Source de vérité : la liste des non classés. On ne lit
+  // plus `category_id` du détail du mois : il reste `null` quand le membre
+  // a payé AVANT d'être rangé, et ferait croire à tort qu'il n'a pas de
+  // catégorie.
   selectedArrearsMemberHasCategory = computed<boolean>(() => {
     const sel = this.selectedArrearsMember();
-    const md = this.monthDetail();
     if (!sel) return true;
-    if (!md) return true;  // on ne sait pas encore, on n'empêche pas l'UI
-    const info = md.members.find(m => m.member_id === sel.member_id);
-    return info ? info.category_id !== null : true;
+    if (!this.unclassifiedLoaded()) return true;  // on ne bloque pas tant qu'on ne sait pas
+    return !this.unclassifiedIds().has(sel.member_id);
   });
 
   // Statut du mois en cours pour le membre sélectionné.
@@ -323,15 +336,17 @@ export class TreasurerActionsComponent implements OnInit {
 
   // ── Famille (mode fixe) : membres éligibles et bloquants ─────
   // Membres du groupe famille à cotiser ce mois (status != paid et catégorie ok).
+  // "Avoir une catégorie" = ne pas être dans la liste des non classés.
   selectedFamilyPendingBreakdown = computed<FamilyMemberBreakdown[]>(() => {
     const fam = this.selectedFamily();
     const md = this.monthDetail();
     if (!fam || !md) return [];
     const famIds = new Set(fam.members.map(m => m.member_id));
+    const unclassified = this.unclassifiedIds();
     return md.members
       .filter(x => famIds.has(x.member_id))
       .filter(x => x.status !== 'paid')
-      .filter(x => x.category_id !== null && x.expected_amount !== null && x.expected_amount > 0)
+      .filter(x => !unclassified.has(x.member_id) && x.expected_amount !== null && x.expected_amount > 0)
       .map(x => ({
         member_id: x.member_id,
         full_name: x.full_name,
@@ -353,12 +368,16 @@ export class TreasurerActionsComponent implements OnInit {
     if (!fam) return [];
     const arrearsByMember = new Map<string, ArrearsMember>();
     this.arrearsMembers().forEach(a => arrearsByMember.set(a.member_id, a));
+    const unclassified = this.unclassifiedIds();
+    const unclassifiedReady = this.unclassifiedLoaded();
     const blockers: FamilyBlocker[] = [];
     for (const m of fam.members) {
       const info = md?.members.find(x => x.member_id === m.member_id);
       // Déjà payé ce mois : on ne traite plus ce membre.
       if (info?.status === 'paid') continue;
-      if (info && info.category_id === null) {
+      // "Sans catégorie" = présent dans la liste des non classés. On ne fait
+      // le constat qu'une fois la liste chargée pour éviter de bloquer à vide.
+      if (unclassifiedReady && unclassified.has(m.member_id)) {
         blockers.push({ member_id: m.member_id, full_name: m.full_name, reason: 'no-category' });
         continue;
       }
@@ -369,6 +388,16 @@ export class TreasurerActionsComponent implements OnInit {
     }
     return blockers;
   });
+
+  // Y a-t-il parmi les bloquants au moins un membre sans catégorie / avec arriérés.
+  // Utilisé pour n'afficher les actions "Paramètres" / "Aller aux arriérés"
+  // que quand elles sont pertinentes.
+  familyBlockersHasNoCategory = computed<boolean>(() =>
+    this.selectedFamilyBlockers().some(b => b.reason === 'no-category')
+  );
+  familyBlockersHasArrears = computed<boolean>(() =>
+    this.selectedFamilyBlockers().some(b => b.reason === 'arrears')
+  );
 
   canSubmitFamily = computed<boolean>(() => {
     if (this.loading()) return false;
@@ -444,6 +473,18 @@ export class TreasurerActionsComponent implements OnInit {
     this.loadEligible();
     this.loadArrears();
     this.loadMonthDetail();
+    this.loadUnclassified();
+  }
+
+  private loadUnclassified() {
+    this.unclassifiedLoaded.set(false);
+    this.api.get<UnclassifiedResponse>('/contributions/unclassified')
+      .pipe(catchError(() => of<UnclassifiedResponse | null>(null)))
+      .subscribe(res => {
+        const ids = new Set((res?.members ?? []).map(m => m.member_id));
+        this.unclassifiedIds.set(ids);
+        this.unclassifiedLoaded.set(true);
+      });
   }
 
   private loadMonthDetail() {
@@ -637,6 +678,7 @@ export class TreasurerActionsComponent implements OnInit {
         this.loading.set(false);
         this.resetArrearsSelection();
         this.loadArrears();
+        this.loadUnclassified();
       },
     });
   }
@@ -756,6 +798,7 @@ export class TreasurerActionsComponent implements OnInit {
           this.familyForm.patchValue({ family_id: '' });
           this.loadEligible();
           this.loadMonthDetail();
+          this.loadUnclassified();
         }
       },
     });
@@ -796,6 +839,7 @@ export class TreasurerActionsComponent implements OnInit {
           this.depositForm.patchValue({ member_id: '', amount: null });
           this.loadEligible();
           this.loadMonthDetail();
+          this.loadUnclassified();
         }
       },
     });

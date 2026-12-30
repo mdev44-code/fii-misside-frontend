@@ -182,9 +182,39 @@
                   @if (expanded() === cat.id) {
                     <div class="cat-card__body">
                       <div class="cat-card__actions">
-                        <button type="button" class="btn-outline" (click)="openEditCategory(cat)">Renommer / montant</button>
-                        <button type="button" class="btn-outline" (click)="openManageMembers(cat)">Gérer les membres</button>
-                        <button type="button" class="btn-outline btn-outline--danger" (click)="openDeleteCategory(cat)">Supprimer</button>
+                        <button type="button"
+                                class="icon-btn"
+                                (click)="openEditCategory(cat)"
+                                aria-label="Renommer la catégorie ou modifier son montant"
+                                title="Renommer / montant">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
+                          </svg>
+                        </button>
+                        <button type="button"
+                                class="icon-btn"
+                                (click)="openManageMembers(cat)"
+                                aria-label="Gérer les membres de la catégorie"
+                                title="Gérer les membres">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                          </svg>
+                        </button>
+                        <button type="button"
+                                class="icon-btn icon-btn--danger"
+                                (click)="openDeleteCategory(cat)"
+                                aria-label="Supprimer la catégorie"
+                                title="Supprimer">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="3 6 5 6 21 6"/>
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                            <path d="M10 11v6"/><path d="M14 11v6"/>
+                            <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+                          </svg>
+                        </button>
                       </div>
 
                       @if (cat.members.length === 0) {
@@ -389,14 +419,36 @@
       <!-- Assign unclassified -->
       @if (m.kind === 'assign-unclassified') {
         <h3 class="modal__title">Affecter {{ m.member.full_name }}</h3>
-        <label class="modal__label" for="assign-cat">Catégorie</label>
-        <select id="assign-cat" class="modal__input"
-                [value]="assignCategoryId() ?? ''"
-                (change)="onAssignCategoryChange($event)">
-          @for (cat of categories(); track cat.id) {
-            <option [value]="cat.id">{{ cat.name }} · {{ cat.amount | fcfa }}</option>
+        <p class="modal__label modal__label--plain">Catégorie</p>
+
+        <ul class="assign-list" role="radiogroup" aria-label="Choisir une catégorie">
+          @for (cat of categories(); track cat.id; let i = $index) {
+            <li>
+              <button
+                  type="button"
+                  class="assign-option"
+                  [class.assign-option--selected]="assignCategoryId() === cat.id"
+                  role="radio"
+                  [id]="'assign-cat-' + cat.id"
+                  [attr.aria-checked]="assignCategoryId() === cat.id"
+                  [attr.tabindex]="assignCategoryId() === cat.id || (!assignCategoryId() && i === 0) ? 0 : -1"
+                  (click)="selectAssignCategory(cat.id)"
+                  (keydown)="onAssignCategoryKey($event, i)">
+                <span class="assign-option__info">
+                  <span class="assign-option__name">{{ cat.name }}</span>
+                  <span class="assign-option__amount">{{ cat.amount | fcfa }} / mois</span>
+                </span>
+                <span class="assign-option__check" aria-hidden="true">
+                  @if (assignCategoryId() === cat.id) {
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75">
+                      <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                  }
+                </span>
+              </button>
+            </li>
           }
-        </select>
+        </ul>
 
         <div class="modal__actions">
           <button type="button" class="btn-ghost" (click)="closeModal()" [disabled]="saving()">Annuler</button>
