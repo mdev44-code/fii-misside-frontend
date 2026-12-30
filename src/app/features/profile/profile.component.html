@@ -13,8 +13,9 @@
         </div>
       } @else if (avatarPreview()) {
         <img class="avatar" [src]="avatarPreview()!" alt="Aperçu" />
-      } @else if (auth.user()?.profile_picture_url) {
-        <img class="avatar" [src]="auth.user()!.profile_picture_url!" [alt]="auth.user()!.full_name" />
+      } @else if (brokenImg.isUsable(auth.user()?.profile_picture_url)) {
+        <img class="avatar" [src]="auth.user()!.profile_picture_url!" [alt]="auth.user()!.full_name"
+             (error)="brokenImg.markBroken(auth.user()?.profile_picture_url)" />
       } @else {
         <div class="avatar avatar--initials">{{ initials() }}</div>
       }

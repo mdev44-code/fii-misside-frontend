@@ -175,8 +175,9 @@
       <!-- Avatar + dropdown profil -->
       <div class="navbar__profile" (click)="toggleDropdown($event)">
         <div class="navbar__avatar">
-          @if (auth.user()?.profile_picture_url) {
-            <img [src]="auth.user()!.profile_picture_url!" [alt]="auth.user()!.full_name" />
+          @if (brokenImg.isUsable(auth.user()?.profile_picture_url)) {
+            <img [src]="auth.user()!.profile_picture_url!" [alt]="auth.user()!.full_name"
+                 (error)="brokenImg.markBroken(auth.user()?.profile_picture_url)" />
           } @else {
             <span>{{ initials() }}</span>
           }
@@ -186,8 +187,9 @@
           <div class="navbar__dropdown" (click)="$event.stopPropagation()">
             <div class="dropdown__header">
               <div class="dropdown__avatar">
-                @if (auth.user()?.profile_picture_url) {
-                  <img [src]="auth.user()!.profile_picture_url!" [alt]="auth.user()!.full_name" />
+                @if (brokenImg.isUsable(auth.user()?.profile_picture_url)) {
+                  <img [src]="auth.user()!.profile_picture_url!" [alt]="auth.user()!.full_name"
+                       (error)="brokenImg.markBroken(auth.user()?.profile_picture_url)" />
                 } @else {
                   {{ initials() }}
                 }

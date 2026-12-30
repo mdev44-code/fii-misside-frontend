@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ApiService } from '../../../core/services/api.service';
+import { BrokenImageService } from '../../../core/services/broken-image.service';
 import { PhonePipe } from '../../pipes/phone.pipe';
 
 export interface BroadcastNotification {
@@ -25,6 +26,7 @@ export interface BroadcastNotification {
 export class NavbarComponent implements OnInit {
   auth    = inject(AuthService);
   private api = inject(ApiService);
+  brokenImg = inject(BrokenImageService);
 
   // ── Notifications ──────────────────────────────────────────
   showNotifPanel  = signal(false);

@@ -1,5 +1,6 @@
 import {Component, computed, inject, OnInit, signal} from '@angular/core';
 import {ApiService} from "../../../core/services/api.service";
+import {BrokenImageService} from "../../../core/services/broken-image.service";
 import {Member, Family} from "../../../shared/models";
 import {catchError, Observable, of} from "rxjs";
 import {NavbarComponent} from "../../../shared/components/navbar/navbar.component";
@@ -26,6 +27,7 @@ type Tab = 'members' | 'families';
 export class MemberListComponent implements OnInit {
   private api   = inject(ApiService);
   private toast = inject(ToastService);
+  brokenImg     = inject(BrokenImageService);
   auth          = inject(AuthService);
 
   // ── Onglets ────────────────────────────────────────────────
