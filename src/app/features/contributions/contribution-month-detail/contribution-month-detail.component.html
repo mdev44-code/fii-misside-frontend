@@ -1,0 +1,129 @@
+<app-navbar />
+
+<div class="page">
+
+  <!-- ── Header ───────────────────────────────────────────── -->
+  <div class="page-header">
+    <div class="page-header__left">
+      <a routerLink="/contributions/status" class="back-btn" aria-label="Retour aux mois">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </a>
+      <div>
+        <h1 class="page-title">{{ monthLabel() }}</h1>
+        <p class="page-sub">
+          @if (isCurrent()) { Mois en cours } @else { Mois écoulé }
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Chargement ────────────────────────────────────────── -->
+  @if (loading()) {
+    <div class="skel skel--summary"></div>
+    <div class="skel skel--filters"></div>
+    @for (i of [1,2,3,4]; track i) { <div class="skel skel--row"></div> }
+
+  } @else if (error()) {
+    <div class="state state--error">
+      <p class="state__title">Impossible d'afficher ce mois</p>
+      <p class="state__msg">{{ error() }}</p>
+      <button type="button" class="state__btn" (click)="load()">Réessayer</button>
+    </div>
+
+  } @else if (detail()) {
+
+    @if (detail(); as d) {
+    <!-- ── Résumé ──────────────────────────────────────────── -->
+    <div class="summary-card">
+      <div class="summary-card__top">
+        <div class="summary-card__left">
+          <p class="summary-card__label">Progression</p>
+          <p class="summary-card__title">
+            <strong>{{ d.paid_count }}</strong> / {{ d.total_count }} validés
+          </p>
+        </div>
+        <span class="summary-card__pct">{{ progressPercent() }}%</span>
+      </div>
+
+      <div class="progress-bar">
+        <div class="progress-bar__fill" [style.width.%]="progressPercent()"></div>
+      </div>
+
+      <div class="summary-card__amounts">
+        <p class="summary-card__collected">
+          {{ d.collected | fcfa }}
+          @if (d.expected !== null) {
+            <span class="summary-card__expected">/ {{ d.expected | fcfa }}</span>
+          }
+        </p>
+      </div>
+    </div>
+
+    <!-- ── Filtres ─────────────────────────────────────────── -->
+    <div class="filters" role="tablist" aria-label="Filtres">
+      <button type="button" class="filter-btn"
+              [class.filter-btn--active]="activeFilter() === 'all'"
+              (click)="activeFilter.set('all')">
+        Tout <span class="filter-btn__count">{{ counts().all }}</span>
+      </button>
+      <button type="button" class="filter-btn"
+              [class.filter-btn--active]="activeFilter() === 'paid'"
+              (click)="activeFilter.set('paid')">
+        Validé <span class="filter-btn__count">{{ counts().paid }}</span>
+      </button>
+      @if (isCurrent()) {
+        <button type="button" class="filter-btn"
+                [class.filter-btn--active]="activeFilter() === 'pending'"
+                (click)="activeFilter.set('pending')">
+          En attente <span class="filter-btn__count">{{ counts().pending }}</span>
+        </button>
+      } @else {
+        <button type="button" class="filter-btn"
+                [class.filter-btn--active]="activeFilter() === 'unpaid'"
+                (click)="activeFilter.set('unpaid')">
+          Non cotisé <span class="filter-btn__count">{{ counts().unpaid }}</span>
+        </button>
+      }
+    </div>
+
+    <!-- ── Liste membres ───────────────────────────────────── -->
+    @if (filteredMembers().length === 0) {
+      <div class="empty">Aucun membre dans ce filtre.</div>
+    } @else {
+      <div class="member-list">
+        @for (m of filteredMembers(); track trackMember($index, m)) {
+          <div class="member-row">
+            <div class="member-row__avatar" [attr.data-status]="statusKey(m)">
+              {{ initials(m.full_name) }}
+            </div>
+            <div class="member-row__info">
+              <p class="member-row__name">{{ m.full_name }}</p>
+              @if (categoryLabel(m, d.mode); as cat) {
+                @if (cat) {
+                  <p class="member-row__cat">{{ cat }}</p>
+                }
+              }
+            </div>
+            <div class="member-row__right">
+              @if (amountToShow(m); as amt) {
+                <p class="member-row__amount">{{ amt | fcfa }}</p>
+              }
+              <div class="member-row__badges">
+                @if (showAClasser(m, d.mode)) {
+                  <span class="chip chip--todo">À classer</span>
+                }
+                <span class="chip chip--{{ statusKey(m) }}">{{ statusLabel(m) }}</span>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+    }
+  }
+
+</div>
+
+<app-bottom-nav />

@@ -252,6 +252,7 @@ $red-bg:   rgba(220, 38, 38, 0.08);
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  max-width: 100%;
   padding: 0.5rem 0.875rem;
   margin-bottom: 1.125rem;
   background: rgba(35,112,68,0.08);
@@ -263,6 +264,20 @@ $red-bg:   rgba(220, 38, 38, 0.08);
 
   svg { color: $green; flex-shrink: 0; }
   strong { font-weight: 700; color: $green-d; }
+
+  // Tient toujours sur UNE ligne : on fait rétrécir le texte sans le casser,
+  // ni laisser de colonnes écartées entre "Cotisation de" et le mois.
+  &--single {
+    flex-wrap: nowrap;
+  }
+
+  &__text {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    strong { font-weight: 700; color: $green-d; }
+  }
 }
 
 // ── Info calcul famille ───────────────────────────────────────
@@ -330,14 +345,14 @@ $red-bg:   rgba(220, 38, 38, 0.08);
   }
 
   @media (max-width: 479px) {
-    flex-direction: column; align-items: stretch; gap: 0.5rem;
+    gap: 0.5rem;
     padding: 0.625rem 0.75rem;
   }
 }
 
 .arrears-check {
-  display: inline-flex; align-items: center; gap: 0.625rem;
-  cursor: pointer; min-width: 0;
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  cursor: pointer; min-width: 0; flex: 1 1 auto;
 
   input { position: absolute; opacity: 0; pointer-events: none; }
 }
@@ -353,24 +368,44 @@ $red-bg:   rgba(220, 38, 38, 0.08);
 }
 
 .arrears-month {
+  display: inline-flex; align-items: center; gap: 0.375rem;
   font-size: 0.875rem; font-weight: 600; color: $ink;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+  min-width: 0; flex-wrap: wrap;
+
+  @media (max-width: 379px) { font-size: 0.8125rem; }
+}
+
+// Tag "fixe" / "libre" dans la ligne arriéré
+.mode-tag {
+  display: inline-flex; align-items: center;
+  padding: 1px 6px; border-radius: 999px;
+  font-size: 0.625rem; font-weight: 700;
+  letter-spacing: 0.03em; text-transform: uppercase;
+  line-height: 1.4;
+
+  &--fixed { background: rgba(35,112,68,0.12); color: $green-d; }
+  &--free  { background: rgba(192,120,0,0.12); color: #7a4f00; }
+}
+
+// Ligne arriéré désactivée (mois fixed sans catégorie)
+.arrears-row--disabled {
+  opacity: 0.55;
+  .arrears-check { cursor: not-allowed; }
+  .arrears-check__box { background: #eceae4; border-color: rgba(107,125,111,0.35); }
 }
 
 .arrears-amount-ro {
   font-family: 'Sora', sans-serif; font-size: 0.875rem; font-weight: 700;
   color: $green; white-space: nowrap; flex-shrink: 0;
 
-  @media (max-width: 479px) {
-    align-self: flex-end;
-  }
+  @media (max-width: 379px) { font-size: 0.8125rem; }
 }
 
 .arrears-amount-wrap {
-  position: relative; flex-shrink: 0; width: 170px; max-width: 100%;
+  position: relative; flex-shrink: 0; width: 150px; max-width: 50%;
 
-  @media (max-width: 479px) {
-    width: 100%;
+  @media (max-width: 379px) {
+    width: 120px;
   }
 }
 
@@ -427,3 +462,177 @@ $red-bg:   rgba(220, 38, 38, 0.08);
 
   svg { flex-shrink: 0; color: $green; }
 }
+
+// ── Récapitulatif catégorie + montant attendu (mode fixe) ─────
+.ro-grid {
+  display: grid; gap: 0.5rem;
+  grid-template-columns: 1fr 1fr;
+
+  @media (max-width: 420px) { grid-template-columns: 1fr; }
+}
+
+.ro-item {
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 0.75rem 0.875rem;
+  background: rgba(35,112,68,0.06);
+  border: 1px solid $border; border-radius: 10px;
+  min-height: 56px; justify-content: center;
+}
+
+.ro-item__label {
+  font-size: 0.6875rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; color: $dim;
+}
+
+.ro-item__value {
+  font-size: 0.9375rem; font-weight: 700; color: $ink;
+  overflow-wrap: anywhere;
+
+  &--amount {
+    font-family: 'Sora', sans-serif; font-size: 1.0625rem; font-weight: 800;
+    color: $green-d;
+  }
+}
+
+// ── Pilule info (chargement, etc.) ────────────────────────────
+.info-pill {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: 999px;
+  font-size: 0.8125rem; font-weight: 500;
+
+  &--muted {
+    background: rgba(107,125,111,0.10);
+    color: $dim;
+    border: 1px solid rgba(107,125,111,0.15);
+  }
+}
+
+// ── Bloc "bloqueur" (catégorie manquante, arriérés, etc.) ─────
+.blocker-box {
+  display: flex; flex-direction: column; gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  background: rgba(245,158,11,0.08);
+  border: 1px solid rgba(245,158,11,0.28); border-radius: 12px;
+  color: #7a4f00;
+}
+
+.blocker-box__head {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 0.875rem; font-weight: 700; color: #7a4f00;
+  svg { flex-shrink: 0; color: #c07800; }
+}
+
+.blocker-box__text {
+  font-size: 0.8125rem; font-weight: 500; color: #7a4f00; line-height: 1.5;
+  margin: 0;
+}
+
+.blocker-box__list {
+  list-style: disc; padding-left: 1.25rem; margin: 0;
+  font-size: 0.8125rem; color: #7a4f00;
+  li { margin-bottom: 2px; }
+  strong { font-weight: 700; color: $ink; }
+}
+
+.blocker-box__actions {
+  display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.25rem;
+}
+
+.blocker-box__link {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  min-height: 44px;
+  padding: 0.5rem 0.875rem;
+  background: #fff; color: #7a4f00;
+  border: 1.5px solid rgba(245,158,11,0.35); border-radius: 10px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.8125rem; font-weight: 700;
+  text-decoration: none; cursor: pointer; align-self: flex-start;
+  transition: background 0.15s;
+
+  &:hover { background: rgba(245,158,11,0.10); }
+  svg { flex-shrink: 0; }
+}
+
+// ── Famille mode fixe : détail + total ────────────────────────
+.family-fixed {
+  background: rgba(35,112,68,0.05);
+  border: 1px solid $border; border-radius: 12px;
+  padding: 0.875rem 1rem;
+}
+
+.family-fixed__title {
+  font-size: 0.75rem; font-weight: 700; color: $dim;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  margin-bottom: 0.5rem;
+}
+
+.family-fixed__list {
+  list-style: none; padding: 0; margin: 0;
+  background: #fff; border: 1px solid $border; border-radius: 10px;
+}
+
+.family-fixed__row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.5rem; padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid rgba(35,112,68,0.08);
+  &:last-child { border-bottom: none; }
+}
+
+.family-fixed__name {
+  font-size: 0.875rem; font-weight: 600; color: $ink;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.family-fixed__amount {
+  font-family: 'Sora', sans-serif; font-size: 0.875rem; font-weight: 700;
+  color: $green-d; white-space: nowrap; flex-shrink: 0;
+}
+
+.family-fixed__total {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.75rem; margin-top: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(35,112,68,0.12); border-radius: 10px;
+  font-size: 0.8125rem; color: $green-d; font-weight: 600;
+
+  strong {
+    font-family: 'Sora', sans-serif; font-size: 1rem; font-weight: 800;
+    color: $green-d; letter-spacing: -0.01em;
+  }
+}
+
+// ── Case "Inclure le mois en cours" ───────────────────────────
+.include-current {
+  display: flex; align-items: flex-start; gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  background: rgba(255,255,255,0.75);
+  border: 1.5px solid $border; border-radius: 12px;
+  min-height: 44px; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+
+  &:hover:not(.include-current--disabled) {
+    border-color: rgba(35,112,68,0.3);
+    background: rgba(35,112,68,0.04);
+  }
+
+  &--disabled {
+    opacity: 0.6; cursor: not-allowed;
+  }
+
+  input { position: absolute; opacity: 0; pointer-events: none; }
+}
+
+.include-current__box {
+  width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px;
+  border: 1.5px solid rgba(35,112,68,0.35); border-radius: 6px;
+  background: #fff; color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background 0.15s, border-color 0.15s;
+
+  .include-current--checked & { background: $green; border-color: $green; }
+}
+
+.include-current__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.include-current__title { font-size: 0.875rem; font-weight: 700; color: $ink; }
+.include-current__hint { font-size: 0.75rem; color: $dim; }

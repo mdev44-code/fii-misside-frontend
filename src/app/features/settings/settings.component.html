@@ -26,7 +26,6 @@
       </div>
     </header>
 
-    <!-- ── Chargement ─────────────────────────────────────────── -->
     @if (loading()) {
       <div class="settings-skeleton">
         <div class="settings-skeleton__card">
@@ -34,11 +33,17 @@
           <div class="settings-skeleton__line"></div>
           <div class="settings-skeleton__line settings-skeleton__line--short"></div>
         </div>
+        <div class="settings-skeleton__card">
+          <div class="settings-skeleton__line settings-skeleton__line--title"></div>
+          <div class="settings-skeleton__line"></div>
+          <div class="settings-skeleton__line"></div>
+        </div>
       </div>
     }
 
     @if (!loading()) {
-      <!-- ── Section cotisations ──────────────────────────────── -->
+
+      <!-- ── Mode de cotisation ────────────────────────────────── -->
       <section class="settings-card">
         <div class="settings-card__head">
           <div class="settings-card__title-wrap">
@@ -46,8 +51,6 @@
                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="8" cy="8" r="6"/>
               <path d="M18.09 10.37A6 6 0 1 1 10.34 18"/>
-              <path d="M7 6h1v4"/>
-              <path d="M16.71 13.88l.7.71-2.82 2.82"/>
             </svg>
             <h2 class="settings-card__title">Mode de cotisation</h2>
           </div>
@@ -57,24 +60,18 @@
         </div>
 
         <div class="settings-card__body">
-          <!-- Choix du mode -->
-          <div class="mode-options">
+          <div class="mode-options" role="radiogroup" aria-label="Mode de cotisation">
 
-            <label class="mode-option" [class.mode-option--active]="mode() === 'free'">
-              <input
-                type="radio"
-                name="contribution_mode"
-                value="free"
-                [checked]="mode() === 'free'"
-                (change)="onModeChange('free')"
-                class="mode-option__radio"
-              />
+            <button type="button" class="mode-option"
+                    [class.mode-option--active]="mode() === 'free'"
+                    [attr.aria-checked]="mode() === 'free'"
+                    role="radio"
+                    (click)="requestModeChange('free')">
               <div class="mode-option__content">
                 <div class="mode-option__header">
                   <span class="mode-option__check">
                     @if (mode() === 'free') {
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-                           stroke="currentColor" stroke-width="2.5">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                         <polyline points="20 6 9 17 4 12"/>
                       </svg>
                     }
@@ -82,26 +79,21 @@
                   <strong class="mode-option__name">Cotisation libre</strong>
                 </div>
                 <p class="mode-option__detail">
-                  Chaque membre décide du montant qu'il verse. Le comptable saisit le montant réel.
+                  Chaque membre décide du montant qu'il verse. Le trésorier saisit le montant réel.
                 </p>
               </div>
-            </label>
+            </button>
 
-            <label class="mode-option" [class.mode-option--active]="mode() === 'fixed'">
-              <input
-                type="radio"
-                name="contribution_mode"
-                value="fixed"
-                [checked]="mode() === 'fixed'"
-                (change)="onModeChange('fixed')"
-                class="mode-option__radio"
-              />
+            <button type="button" class="mode-option"
+                    [class.mode-option--active]="mode() === 'fixed'"
+                    [attr.aria-checked]="mode() === 'fixed'"
+                    role="radio"
+                    (click)="requestModeChange('fixed')">
               <div class="mode-option__content">
                 <div class="mode-option__header">
                   <span class="mode-option__check">
                     @if (mode() === 'fixed') {
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-                           stroke="currentColor" stroke-width="2.5">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                         <polyline points="20 6 9 17 4 12"/>
                       </svg>
                     }
@@ -109,44 +101,25 @@
                   <strong class="mode-option__name">Cotisation fixe</strong>
                 </div>
                 <p class="mode-option__detail">
-                  Un montant identique est attendu de chaque membre chaque mois.
+                  Chaque membre est rangé dans une catégorie avec un montant mensuel associé.
                 </p>
               </div>
-            </label>
+            </button>
           </div>
 
-          <!-- Montant fixe (visible seulement si mode fixe) -->
-          @if (mode() === 'fixed') {
-            <div class="amount-field">
-              <label class="amount-field__label" for="fixed_amount">
-                Montant mensuel par membre
-              </label>
-              <div class="amount-field__input-wrap">
-                <input
-                  id="fixed_amount"
-                  type="number"
-                  class="amount-field__input"
-                  [class.amount-field__input--error]="mode() === 'fixed' && (fixedAmount() === null || fixedAmount()! <= 0)"
-                  [value]="fixedAmount() ?? ''"
-                  (input)="onAmountInput($event)"
-                  min="1"
-                  step="500"
-                  placeholder="ex: 5000"
-                />
-                <span class="amount-field__suffix">FCFA</span>
-              </div>
-              @if (mode() === 'fixed' && (fixedAmount() === null || fixedAmount()! <= 0)) {
-                <p class="amount-field__error">Le montant doit être supérieur à 0</p>
-              }
+          @if (mode() === 'fixed' && !hasCategories()) {
+            <div class="inline-warn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+              Aucune catégorie n'est définie. Créez-en au moins une avant d'affecter des membres.
             </div>
           }
         </div>
 
-        <!-- Dernière modification -->
         @if (settings()?.updated_at) {
           <div class="settings-card__meta">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
-                 stroke="currentColor" stroke-width="2">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"/>
               <polyline points="12 6 12 12 16 14"/>
             </svg>
@@ -158,33 +131,337 @@
         }
       </section>
 
-      <!-- ── Actions ───────────────────────────────────────────── -->
-      @if (isDirty) {
-        <div class="settings-actions">
-          <button
-            class="settings-actions__cancel"
-            (click)="reset()"
-            [disabled]="saving()"
-          >
-            Annuler
-          </button>
-          <button
-            class="settings-actions__save"
-            (click)="save()"
-            [disabled]="!isValid || saving()"
-          >
-            @if (saving()) {
-              <span class="settings-actions__spinner"></span>
-              Enregistrement…
-            } @else {
-              Enregistrer les modifications
-            }
+      <!-- ── Catégories ─────────────────────────────────────────── -->
+      <section class="settings-card settings-card--spaced">
+        <div class="settings-card__head settings-card__head--row">
+          <div>
+            <div class="settings-card__title-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 7h18"/><path d="M3 12h18"/><path d="M3 17h18"/>
+              </svg>
+              <h2 class="settings-card__title">Catégories</h2>
+            </div>
+            <p class="settings-card__desc">
+              Chaque catégorie a un nom et un montant. Les membres y sont rangés pour le mode fixe.
+            </p>
+          </div>
+          <button type="button" class="btn-primary" (click)="openCreateCategory()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Nouvelle catégorie
           </button>
         </div>
-      }
+
+        <div class="settings-card__body">
+          @if (loadingCategories()) {
+            <div class="skel-row"></div><div class="skel-row"></div>
+          } @else if (!hasCategories()) {
+            <div class="empty-note">
+              Aucune catégorie pour l'instant. Vous pouvez en créer dès maintenant,
+              même en mode libre, pour préparer le passage en mode fixe.
+            </div>
+          } @else {
+            <div class="cat-list">
+              @for (cat of categories(); track cat.id) {
+                <article class="cat-card" [class.cat-card--open]="expanded() === cat.id">
+                  <button type="button" class="cat-card__head" (click)="toggleExpand(cat.id)">
+                    <div class="cat-card__title">
+                      <p class="cat-card__name">{{ cat.name }}</p>
+                      <p class="cat-card__sub">
+                        {{ cat.amount | fcfa }} / mois · {{ cat.members.length }} membre{{ cat.members.length > 1 ? 's' : '' }}
+                      </p>
+                    </div>
+                    <span class="cat-card__chev" [attr.aria-expanded]="expanded() === cat.id">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="6 9 12 15 18 9"/>
+                      </svg>
+                    </span>
+                  </button>
+
+                  @if (expanded() === cat.id) {
+                    <div class="cat-card__body">
+                      <div class="cat-card__actions">
+                        <button type="button"
+                                class="icon-btn"
+                                (click)="openEditCategory(cat)"
+                                aria-label="Renommer la catégorie ou modifier son montant"
+                                title="Renommer / montant">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
+                          </svg>
+                        </button>
+                        <button type="button"
+                                class="icon-btn"
+                                (click)="openManageMembers(cat)"
+                                aria-label="Gérer les membres de la catégorie"
+                                title="Gérer les membres">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                          </svg>
+                        </button>
+                        <button type="button"
+                                class="icon-btn icon-btn--danger"
+                                (click)="openDeleteCategory(cat)"
+                                aria-label="Supprimer la catégorie"
+                                title="Supprimer">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="3 6 5 6 21 6"/>
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                            <path d="M10 11v6"/><path d="M14 11v6"/>
+                            <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+                          </svg>
+                        </button>
+                      </div>
+
+                      @if (cat.members.length === 0) {
+                        <p class="cat-card__empty">Aucun membre dans cette catégorie.</p>
+                      } @else {
+                        <ul class="cat-members">
+                          @for (m of cat.members; track m.member_id) {
+                            <li class="cat-members__row">
+                              <span class="cat-members__avatar">{{ initials(m.full_name) }}</span>
+                              <div class="cat-members__info">
+                                <p class="cat-members__name">{{ m.full_name }}</p>
+                                <p class="cat-members__phone">{{ m.phone_number | phone }}</p>
+                              </div>
+                              <button type="button" class="cat-members__remove"
+                                      [disabled]="saving()"
+                                      (click)="removeMemberFromCategory(cat, m)"
+                                      aria-label="Retirer de la catégorie">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                                </svg>
+                              </button>
+                            </li>
+                          }
+                        </ul>
+                      }
+                    </div>
+                  }
+                </article>
+              }
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- ── À classer ──────────────────────────────────────────── -->
+      <section class="settings-card settings-card--spaced">
+        <div class="settings-card__head">
+          <div class="settings-card__title-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            </svg>
+            <h2 class="settings-card__title">À classer</h2>
+          </div>
+          <p class="settings-card__desc">
+            Membres sans catégorie. Affectez-les pour qu'ils apparaissent dans les cotisations.
+          </p>
+        </div>
+
+        <div class="settings-card__body">
+          @if (loadingUnclassified()) {
+            <div class="skel-row"></div>
+          } @else if (unclassified().length === 0) {
+            <div class="empty-note empty-note--ok">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              Tous les membres sont rangés dans une catégorie.
+            </div>
+          } @else {
+            <ul class="unclassified-list">
+              @for (m of unclassified(); track m.member_id) {
+                <li class="unclassified-row">
+                  <span class="unclassified-row__avatar">{{ initials(m.full_name) }}</span>
+                  <div class="unclassified-row__info">
+                    <p class="unclassified-row__name">{{ m.full_name }}</p>
+                    <p class="unclassified-row__phone">{{ m.phone_number | phone }}</p>
+                  </div>
+                  <button type="button" class="btn-outline btn-outline--sm"
+                          [disabled]="!hasCategories() || saving()"
+                          (click)="openAssignUnclassified(m)">
+                    @if (hasCategories()) { Affecter } @else { Créer une catégorie }
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (!hasCategories()) {
+              <p class="inline-help">Créez d'abord une catégorie pour pouvoir y affecter ces membres.</p>
+            }
+          }
+        </div>
+      </section>
+
     }
 
   </div>
 </main>
+
+<!-- ───────── MODALES ───────── -->
+@if (modal(); as m) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+
+      <!-- Switch to fixed confirmation -->
+      @if (m.kind === 'switch-mode-confirm') {
+        <h3 class="modal__title">Passer en mode fixe ?</h3>
+        <p class="modal__text">
+          Les cotisations seront calculées selon la catégorie de chaque membre.
+          Les membres sans catégorie ne pourront pas cotiser tant qu'ils ne sont pas rangés.
+        </p>
+        @if (!hasCategories()) {
+          <div class="inline-warn inline-warn--sm">
+            Aucune catégorie n'existe pour l'instant. Le serveur refusera l'activation.
+          </div>
+        }
+        <div class="modal__actions">
+          <button type="button" class="btn-ghost" (click)="closeModal()" [disabled]="saving()">Annuler</button>
+          <button type="button" class="btn-primary" (click)="commitModeChange(m.to)" [disabled]="saving()">
+            @if (saving()) { <span class="spinner"></span> Enregistrement… }
+            @else { Activer le mode fixe }
+          </button>
+        </div>
+      }
+
+      <!-- Create / Edit category -->
+      @if (m.kind === 'category-form') {
+        <h3 class="modal__title">
+          @if (m.mode === 'create') { Nouvelle catégorie } @else { Modifier la catégorie }
+        </h3>
+
+        <label class="modal__label" for="cat-name">Nom</label>
+        <input id="cat-name" class="modal__input" type="text"
+               [value]="categoryFormName()"
+               (input)="onCategoryNameInput($event)"
+               maxlength="60" placeholder="Ex: Membres actifs" />
+
+        <label class="modal__label" for="cat-amount">Montant mensuel</label>
+        <div class="modal__amount">
+          <input id="cat-amount" class="modal__input" type="number" min="1" step="500"
+                 [value]="categoryFormAmount() ?? ''"
+                 (input)="onCategoryAmountInput($event)"
+                 placeholder="Ex: 5000" />
+          <span class="modal__suffix">FCFA</span>
+        </div>
+
+        @if (categoryFormError()) {
+          <p class="modal__error">{{ categoryFormError() }}</p>
+        }
+
+        <div class="modal__actions">
+          <button type="button" class="btn-ghost" (click)="closeModal()" [disabled]="saving()">Annuler</button>
+          <button type="button" class="btn-primary" (click)="submitCategoryForm()" [disabled]="saving()">
+            @if (saving()) { <span class="spinner"></span> Enregistrement… }
+            @else { Enregistrer }
+          </button>
+        </div>
+      }
+
+      <!-- Delete confirmation -->
+      @if (m.kind === 'category-delete-confirm') {
+        <h3 class="modal__title">Supprimer « {{ m.category.name }} » ?</h3>
+        <p class="modal__text">
+          Cette action est définitive.
+          @if (m.category.members.length > 0) {
+            Les <strong>{{ m.category.members.length }} membre(s)</strong> rattachés se retrouveront sans catégorie.
+          }
+        </p>
+        <div class="modal__actions">
+          <button type="button" class="btn-ghost" (click)="closeModal()" [disabled]="saving()">Annuler</button>
+          <button type="button" class="btn-danger" (click)="confirmDeleteCategory()" [disabled]="saving()">
+            @if (saving()) { <span class="spinner"></span> Suppression… }
+            @else { Supprimer }
+          </button>
+        </div>
+      }
+
+      <!-- Manage members -->
+      @if (m.kind === 'manage-members') {
+        <h3 class="modal__title">Membres de « {{ m.category.name }} »</h3>
+        <p class="modal__text modal__text--small">
+          Cocher un membre l'ajoute à cette catégorie. S'il appartenait déjà à une autre, il sera déplacé.
+        </p>
+
+        @if (members().length === 0) {
+          <p class="modal__error">Aucun membre à afficher.</p>
+        } @else {
+          <ul class="modal__members">
+            @for (mem of members(); track mem.id) {
+              <li class="modal__member">
+                <label class="modal__member-row">
+                  <input type="checkbox"
+                         [checked]="isMemberSelected(mem.id)"
+                         (change)="toggleMemberSelection(mem.id)" />
+                  <span class="modal__member-info">
+                    <span class="modal__member-name">{{ mem.full_name }}</span>
+                    <span class="modal__member-phone">{{ mem.phone_number | phone }}</span>
+                  </span>
+                </label>
+              </li>
+            }
+          </ul>
+        }
+
+        <div class="modal__actions">
+          <button type="button" class="btn-ghost" (click)="closeModal()" [disabled]="saving()">Annuler</button>
+          <button type="button" class="btn-primary" (click)="saveManageMembers()" [disabled]="saving()">
+            @if (saving()) { <span class="spinner"></span> Enregistrement… }
+            @else { Enregistrer }
+          </button>
+        </div>
+      }
+
+      <!-- Assign unclassified -->
+      @if (m.kind === 'assign-unclassified') {
+        <h3 class="modal__title">Affecter {{ m.member.full_name }}</h3>
+        <p class="modal__label modal__label--plain">Catégorie</p>
+
+        <ul class="assign-list" role="radiogroup" aria-label="Choisir une catégorie">
+          @for (cat of categories(); track cat.id; let i = $index) {
+            <li>
+              <button
+                  type="button"
+                  class="assign-option"
+                  [class.assign-option--selected]="assignCategoryId() === cat.id"
+                  role="radio"
+                  [id]="'assign-cat-' + cat.id"
+                  [attr.aria-checked]="assignCategoryId() === cat.id"
+                  [attr.tabindex]="assignCategoryId() === cat.id || (!assignCategoryId() && i === 0) ? 0 : -1"
+                  (click)="selectAssignCategory(cat.id)"
+                  (keydown)="onAssignCategoryKey($event, i)">
+                <span class="assign-option__info">
+                  <span class="assign-option__name">{{ cat.name }}</span>
+                  <span class="assign-option__amount">{{ cat.amount | fcfa }} / mois</span>
+                </span>
+                <span class="assign-option__check" aria-hidden="true">
+                  @if (assignCategoryId() === cat.id) {
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75">
+                      <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+
+        <div class="modal__actions">
+          <button type="button" class="btn-ghost" (click)="closeModal()" [disabled]="saving()">Annuler</button>
+          <button type="button" class="btn-primary" (click)="confirmAssignUnclassified()"
+                  [disabled]="saving() || !assignCategoryId()">
+            @if (saving()) { <span class="spinner"></span> Enregistrement… }
+            @else { Affecter }
+          </button>
+        </div>
+      }
+
+    </div>
+  </div>
+}
 
 <app-bottom-nav />

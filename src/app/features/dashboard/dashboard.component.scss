@@ -231,8 +231,10 @@ $radius:   14px;
   background: rgba(255,255,255,0.6);
   cursor: pointer;
   transition: all 0.15s;
-  &:hover { border-color: rgba(35,112,68,0.3); color: $green; }
+  white-space: nowrap;
+  &:hover:not(&--active) { border-color: rgba(35,112,68,0.3); color: $green; }
   &--active { background: $green; border-color: $green; color: #fff; font-weight: 600; }
+  &--active:hover { background: $green; border-color: $green; color: #fff; }
 }
 
 // ── Badge "Ce mois" ───────────────────────────────────────────
@@ -351,8 +353,6 @@ $radius:   14px;
   letter-spacing: 0.02em;
   background: rgba(35,112,68,0.10);
   color: $green;
-
-  &--green { background: $green; color: #fff; }
 }
 
 .contrib-item__info { flex: 1; min-width: 0; }
@@ -386,10 +386,35 @@ $radius:   14px;
   white-space: nowrap;
   flex-shrink: 0;
 
+  &--paid      { background: rgba(35,112,68,0.12); color: $green-d; }
+  &--pending   { background: rgba(192,120,0,0.12); color: #7a4f00; }
+  &--late      { background: rgba(192,120,0,0.14); color: #7a4f00; }
+  &--unpaid    { background: rgba(220,38,38,0.10); color: #8b1a1a; }
+  // Anciens alias conservés pour compatibilité
   &--confirmed { background: rgba(35,112,68,0.12); color: $green-d; }
-  &--declared  { background: rgba(180,120,0,0.10); color: #7a4f00; }
-  &--pending   { background: rgba(100,110,100,0.12); color: #4a5a4e; }
-  &--late      { background: rgba(180,30,30,0.10); color: #8b1a1a; }
+  &--declared  { background: rgba(192,120,0,0.10); color: #7a4f00; }
+}
+
+// Avatar coloré selon statut
+.contrib-item__avatar {
+  &[data-status="paid"]    { background: rgba(35,112,68,0.12); color: $green-d; }
+  &[data-status="late"]    { background: rgba(192,120,0,0.12); color: #c07800; }
+  &[data-status="pending"] { background: rgba(192,120,0,0.12); color: #c07800; }
+  &[data-status="unpaid"]  { background: rgba(220,38,38,0.10); color: #dc2626; }
+}
+
+// ── Erreur dans la card ──────────────────────────────────────
+.card-error {
+  padding: 1.25rem 1rem; text-align: center;
+  background: rgba(220,38,38,0.04);
+}
+.card-error__msg { font-size: 0.875rem; color: #8b1a1a; margin-bottom: 0.75rem; }
+.card-error__btn {
+  min-height: 44px; padding: 0.5rem 1rem;
+  background: $green; color: #fff; border: none; border-radius: 10px;
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.8125rem; font-weight: 700;
+  cursor: pointer;
+  &:hover { background: $green-d; }
 }
 
 // ── Empty ─────────────────────────────────────────────────────

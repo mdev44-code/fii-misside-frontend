@@ -1,40 +1,40 @@
 import {Component, computed, inject, OnInit, signal} from '@angular/core';
 import {ApiService} from "../../../core/services/api.service";
 import {AuthService} from "../../../core/auth/auth.service";
-import {catchError, of} from "rxjs";
+import {catchError, forkJoin, of} from "rxjs";
 import {BottomNavComponent} from "../../../shared/components/bottom-nav/bottom-nav.component";
 import {FcfaPipe} from "../../../shared/pipes/fcfa.pipe";
-import {PhonePipe} from "../../../shared/pipes/phone.pipe";
 import {NavbarComponent} from "../../../shared/components/navbar/navbar.component";
 import {RouterLink} from "@angular/router";
+import {ContributionMode} from "../../../shared/models";
 
+interface MonthEntry {
+  month: number;
+  year: number;
+  paid_count: number;
+  total_count: number;
+  collected: number;
+  expected: number | null;
+  is_current: boolean;
+}
 
+interface MonthsResponse {
+  months: MonthEntry[];
+}
 
-interface ContributionStatusResponse {
+interface UnclassifiedMember {
   member_id: string;
   full_name: string;
   phone_number: string;
-  status: string;
-  amount: number | null;
-  expected_amount: number | null;
-  contribution_mode: string;
-  declared_at: string | null;
-  confirmed_at: string | null;
-  is_complete: boolean;
 }
 
-interface MonthlyReport {
-  month: number;
-  year: number;
-  contribution_mode: string;
-  fixed_amount: number | null;
-  members: ContributionStatusResponse[];
-  total_members: number;
-  confirmed_count: number;
-  declared_count: number;
-  pending_count: number;
-  late_count: number;
-  total_collected: number;
+interface UnclassifiedResponse {
+  members: UnclassifiedMember[];
+}
+
+interface SettingsResponse {
+  contribution_mode: ContributionMode;
+  [key: string]: unknown;
 }
 
 @Component({
@@ -43,9 +43,8 @@ interface MonthlyReport {
   imports: [
     BottomNavComponent,
     FcfaPipe,
-    PhonePipe,
     NavbarComponent,
-    RouterLink
+    RouterLink,
   ],
   templateUrl: './contribution-status.component.html',
   styleUrl: './contribution-status.component.scss'
@@ -55,90 +54,81 @@ export class ContributionStatusComponent implements OnInit {
   auth        = inject(AuthService);
 
   loading = signal(true);
-  report  = signal<MonthlyReport | null>(null);
+  error   = signal<string | null>(null);
 
-  selectedMonth = signal(new Date().getMonth() + 1);
-  selectedYear  = signal(new Date().getFullYear());
+  months          = signal<MonthEntry[]>([]);
+  mode            = signal<ContributionMode | null>(null);
+  unclassifiedCount = signal(0);
 
-  openDropdown = signal<string | null>(null);
-
-  months = [
-    { value: 1, label: 'Janvier' }, { value: 2, label: 'Février' },
-    { value: 3, label: 'Mars' },    { value: 4, label: 'Avril' },
-    { value: 5, label: 'Mai' },     { value: 6, label: 'Juin' },
-    { value: 7, label: 'Juillet' }, { value: 8, label: 'Août' },
-    { value: 9, label: 'Septembre' }, { value: 10, label: 'Octobre' },
-    { value: 11, label: 'Novembre' }, { value: 12, label: 'Décembre' },
-  ];
-
-  years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
-
-  // Filtre membres
-  activeFilter = signal<'all' | 'confirmed' | 'declared' | 'pending' | 'late'>('all');
-
-  filteredMembers = computed(() => {
-    const r = this.report();
-    if (!r) return [];
-    const f = this.activeFilter();
-    if (f === 'all') return r.members;
-    return r.members.filter(m => m.status === f);
-  });
-
-  progressPercent = computed(() => {
-    const r = this.report();
-    if (!r || r.total_members === 0) return 0;
-    return Math.round((r.confirmed_count / r.total_members) * 100);
-  });
-
-  monthLabel(v: number): string {
-    return this.months.find(m => m.value === v)?.label ?? '';
-  }
+  currentMonth = computed(() => this.months().find(m => m.is_current) ?? null);
+  pastMonths   = computed(() => this.months().filter(m => !m.is_current));
 
   ngOnInit() {
-    this.loadReport();
+    this.load();
   }
 
-  loadReport() {
+  load() {
     this.loading.set(true);
-    this.api.get<MonthlyReport>('/contributions/status', {
-      month: this.selectedMonth(),
-      year: this.selectedYear(),
-    })
-      .pipe(catchError(() => of(null as MonthlyReport | null)))
-      .subscribe(r => {
-        this.report.set(r);
-        this.loading.set(false);
-      });
+    this.error.set(null);
+
+    forkJoin({
+      list: this.api.get<MonthsResponse>('/contributions/months').pipe(
+        catchError((err) => {
+          this.error.set(this.extractErrorMessage(err));
+          return of<MonthsResponse | null>(null);
+        })
+      ),
+      settings: this.api.get<SettingsResponse>('/contributions/settings').pipe(
+        catchError(() => of<SettingsResponse | null>(null))
+      ),
+      unclassified: this.api.get<UnclassifiedResponse>('/contributions/unclassified').pipe(
+        catchError(() => of<UnclassifiedResponse | null>(null))
+      ),
+    }).subscribe(({ list, settings, unclassified }) => {
+      if (list) {
+        const sorted = [...list.months].sort((a, b) =>
+          b.year !== a.year ? b.year - a.year : b.month - a.month
+        );
+        this.months.set(sorted);
+      }
+      this.mode.set(settings?.contribution_mode ?? null);
+      this.unclassifiedCount.set(unclassified?.members?.length ?? 0);
+      this.loading.set(false);
+    });
   }
 
-  changeMonth(v: number) {
-    this.selectedMonth.set(v);
-    this.openDropdown.set(null);
-    this.loadReport();
+  private extractErrorMessage(err: unknown): string {
+    const anyErr = err as { error?: { message?: string }; message?: string };
+    return anyErr?.error?.message ?? anyErr?.message ?? 'Impossible de charger les cotisations.';
   }
 
-  changeYear(v: number) {
-    this.selectedYear.set(v);
-    this.openDropdown.set(null);
-    this.loadReport();
+  monthLabel(m: MonthEntry): string {
+    const label = new Date(m.year, m.month - 1, 1)
+      .toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    return label.charAt(0).toUpperCase() + label.slice(1);
   }
 
-  toggleDropdown(name: string, e: Event) {
-    e.stopPropagation();
-    this.openDropdown.set(this.openDropdown() === name ? null : name);
+  monthShort(m: MonthEntry): string {
+    const label = new Date(m.year, m.month - 1, 1)
+      .toLocaleDateString('fr-FR', { month: 'long' });
+    return label.charAt(0).toUpperCase() + label.slice(1);
   }
 
-  closeDropdowns() { this.openDropdown.set(null); }
-
-  statusLabel(status: string): string {
-    const map: Record<string, string> = {
-      confirmed: 'Confirmée', declared: 'Déclarée',
-      pending: 'En attente', late: 'En retard',
-    };
-    return map[status] ?? status;
+  progressPercent(m: MonthEntry): number {
+    if (m.total_count === 0) return 0;
+    return Math.round((m.paid_count / m.total_count) * 100);
   }
 
-  initials(name: string): string {
-    return name.split(' ').slice(0, 2).map(n => n[0]?.toUpperCase() ?? '').join('');
+  unpaidCount(m: MonthEntry): number {
+    return Math.max(0, m.total_count - m.paid_count);
+  }
+
+  pendingCount(m: MonthEntry): number {
+    // Mois en cours : "en attente" = total - validés
+    return this.unpaidCount(m);
+  }
+
+  linkFor(m: MonthEntry): string[] {
+    return ['/contributions/status', String(m.year), String(m.month)];
   }
 }
