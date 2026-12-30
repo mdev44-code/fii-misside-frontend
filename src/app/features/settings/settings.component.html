@@ -60,13 +60,13 @@
         </div>
 
         <div class="settings-card__body">
-          <div class="mode-options">
+          <div class="mode-options" role="radiogroup" aria-label="Mode de cotisation">
 
-            <label class="mode-option" [class.mode-option--active]="mode() === 'free'">
-              <input type="radio" name="contribution_mode" value="free"
-                     [checked]="mode() === 'free'"
-                     (change)="requestModeChange('free')"
-                     class="mode-option__radio" />
+            <button type="button" class="mode-option"
+                    [class.mode-option--active]="mode() === 'free'"
+                    [attr.aria-checked]="mode() === 'free'"
+                    role="radio"
+                    (click)="requestModeChange('free')">
               <div class="mode-option__content">
                 <div class="mode-option__header">
                   <span class="mode-option__check">
@@ -82,13 +82,13 @@
                   Chaque membre décide du montant qu'il verse. Le trésorier saisit le montant réel.
                 </p>
               </div>
-            </label>
+            </button>
 
-            <label class="mode-option" [class.mode-option--active]="mode() === 'fixed'">
-              <input type="radio" name="contribution_mode" value="fixed"
-                     [checked]="mode() === 'fixed'"
-                     (change)="requestModeChange('fixed')"
-                     class="mode-option__radio" />
+            <button type="button" class="mode-option"
+                    [class.mode-option--active]="mode() === 'fixed'"
+                    [attr.aria-checked]="mode() === 'fixed'"
+                    role="radio"
+                    (click)="requestModeChange('fixed')">
               <div class="mode-option__content">
                 <div class="mode-option__header">
                   <span class="mode-option__check">
@@ -104,7 +104,7 @@
                   Chaque membre est rangé dans une catégorie avec un montant mensuel associé.
                 </p>
               </div>
-            </label>
+            </button>
           </div>
 
           @if (mode() === 'fixed' && !hasCategories()) {

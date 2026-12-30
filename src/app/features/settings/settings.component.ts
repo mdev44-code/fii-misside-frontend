@@ -2,7 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, forkJoin, of, map } from 'rxjs';
 
 import { NavbarComponent } from '../../shared/components/navbar/navbar.component';
 import { BottomNavComponent } from '../../shared/components/bottom-nav/bottom-nav.component';
@@ -257,12 +257,21 @@ export class SettingsComponent implements OnInit {
     if (!m || m.kind !== 'manage-members') return;
 
     const targetCategoryId = m.category.id;
-    const selectedIds = Array.from(this.manageSelectedIds());
+    const previousIds = new Set(m.category.members.map(mm => mm.member_id));
+    const nextIds = new Set(this.manageSelectedIds());
 
-    // Calcule côté frontend les membres qui, avant le PUT, appartenaient
-    // à une AUTRE catégorie et qui vont donc être déplacés vers celle-ci.
+    const toRemove = [...previousIds].filter(id => !nextIds.has(id));
+    const toAdd = [...nextIds].filter(id => !previousIds.has(id));
+
+    // Aucun changement : juste fermer la modale.
+    if (toRemove.length === 0 && toAdd.length === 0) {
+      this.modal.set(null);
+      return;
+    }
+
+    // Snapshot utilisé pour calculer les déplacés (localisation avant PUT).
     const snapshot = this.categories();
-    const moved = selectedIds
+    const moved = toAdd
       .map(id => {
         const prev = snapshot.find(c =>
           c.id !== targetCategoryId && c.members.some(mm => mm.member_id === id)
@@ -273,25 +282,46 @@ export class SettingsComponent implements OnInit {
       })
       .filter((x): x is { full_name: string; from_category_name: string } => x !== null);
 
+    // Chaque DELETE retire un membre décoché.
+    // Un seul PUT ajoute tous les nouveaux cochés (déplace ceux d'une autre
+    // catégorie). PUT n'est jamais appelé avec une liste vide.
+    type Op = { ok: true } | { ok: false; error: unknown; context: string };
+
+    const removeOps = toRemove.map(id =>
+      this.api.deleteVoid(`/contributions/categories/${targetCategoryId}/members/${id}`).pipe(
+        map(() => ({ ok: true } as Op)),
+        catchError(err => of({ ok: false, error: err, context: 'remove' } as Op)),
+      )
+    );
+
+    const addOp = toAdd.length > 0
+      ? this.api.put<ContributionCategory>(`/contributions/categories/${targetCategoryId}/members`, { member_ids: toAdd }).pipe(
+          map(() => ({ ok: true } as Op)),
+          catchError(err => of({ ok: false, error: err, context: 'add' } as Op)),
+        )
+      : null;
+
     this.saving.set(true);
-    const body = { member_ids: selectedIds };
-    this.api.put<ContributionCategory>(`/contributions/categories/${targetCategoryId}/members`, body).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.modal.set(null);
+    const ops$ = addOp ? [...removeOps, addOp] : removeOps;
+
+    forkJoin(ops$).subscribe((results: Op[]) => {
+      this.saving.set(false);
+      this.modal.set(null);
+      const errors = results.filter(r => !r.ok) as Extract<Op, { ok: false }>[];
+      if (errors.length === 0) {
         if (moved.length > 0) {
           const names = moved.map(x => `${x.full_name} (${x.from_category_name})`).join(', ');
           this.toast.success(`Membres mis à jour · ${moved.length} déplacé(s) depuis une autre catégorie — ${names}`);
         } else {
           this.toast.success('Membres mis à jour');
         }
-        this.reloadCategories();
-        this.reloadUnclassified();
-      },
-      error: (err) => {
-        this.saving.set(false);
-        this.toast.error(this.pickError(err, 'Impossible d\'enregistrer les membres.'));
-      },
+      } else {
+        // Partie des opérations a échoué : on remonte le premier message serveur.
+        this.toast.error(this.pickError(errors[0].error, 'Certaines modifications ont échoué.'));
+      }
+      // Rechargement systématique, même en erreur partielle.
+      this.reloadCategories();
+      this.reloadUnclassified();
     });
   }
 

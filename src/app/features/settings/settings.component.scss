@@ -129,20 +129,17 @@ $amber-ink:   #7a4f00;
 
 .mode-option {
   display: flex; align-items: flex-start; gap: 10px;
+  width: 100%; text-align: left;
   padding: 13px 14px; border: 1.5px solid $border; border-radius: 11px;
   cursor: pointer; transition: border-color 0.15s, background 0.15s;
   background: transparent; min-height: 44px;
+  font-family: inherit; color: inherit;
 
   &--active { border-color: $green; background: $green-light; }
 
   &:hover:not(&--active) {
     border-color: rgba(35, 112, 68, 0.3);
     background: rgba(35, 112, 68, 0.04);
-  }
-
-  &__radio {
-    position: absolute; opacity: 0;
-    width: 0; height: 0; pointer-events: none;
   }
 
   &__content { flex: 1; min-width: 0; }

@@ -1,4 +1,5 @@
 import {Component, computed, HostListener, inject, OnInit, signal} from '@angular/core';
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {CommonModule} from "@angular/common";
 import {FormBuilder, ReactiveFormsModule, Validators} from "@angular/forms";
 import {ActivatedRoute, Router, RouterLink} from "@angular/router";
@@ -158,22 +159,6 @@ export class TreasurerActionsComponent implements OnInit {
   // Peut soumettre le dépôt individuel :
   // - mode libre : montant > 0 saisi
   // - mode fixe : membre sélectionné, a catégorie, pas d'arriérés, et expected_amount > 0
-  canSubmitDeposit = computed<boolean>(() => {
-    if (this.loading()) return false;
-    if (!this.selectedMember()) return false;
-    if (this.contributionMode() === 'fixed') {
-      // En mode fixe : catégorie requise, pas d'arriérés fixed, montant attendu.
-      if (!this.selectedMemberHasCategory()) return false;
-      if (this.selectedMemberHasFixedArrears()) return false;
-      const amt = this.selectedMemberExpectedAmount();
-      return amt !== null && amt > 0;
-    }
-    // Mode libre : comportement d'avant le lot — on exige uniquement un
-    // montant saisi strictement positif.
-    const amtCtrl = this.depositForm.get('amount');
-    return !!amtCtrl?.valid;
-  });
-
   depositForm = this.fb.nonNullable.group({
     member_id:          ['', Validators.required],
     amount:             [null as number | null, [Validators.required, Validators.min(1)]],
@@ -193,6 +178,36 @@ export class TreasurerActionsComponent implements OnInit {
   familyForm = this.fb.nonNullable.group({
     family_id:    ['', Validators.required],
     total_amount: [null as number | null, [Validators.required, Validators.min(1)]],
+  });
+
+  // Les montants saisis sont exposés comme signaux : les computed ci-dessous
+  // ne peuvent pas lire directement un AbstractControl (non réactif), sinon
+  // le bouton Submit ne se réactive pas quand l'utilisateur tape.
+  private depositAmount = signal<number | null>(this.depositForm.controls.amount.value);
+  private familyTotalAmount = signal<number | null>(this.familyForm.controls.total_amount.value);
+
+  constructor() {
+    this.depositForm.controls.amount.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(v => this.depositAmount.set(v));
+    this.familyForm.controls.total_amount.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(v => this.familyTotalAmount.set(v));
+  }
+
+  canSubmitDeposit = computed<boolean>(() => {
+    if (this.loading()) return false;
+    if (!this.selectedMember()) return false;
+    if (this.contributionMode() === 'fixed') {
+      // En mode fixe : catégorie requise, pas d'arriérés fixed, montant attendu.
+      if (!this.selectedMemberHasCategory()) return false;
+      if (this.selectedMemberHasFixedArrears()) return false;
+      const amt = this.selectedMemberExpectedAmount();
+      return amt !== null && amt > 0;
+    }
+    // Mode libre : montant saisi strictement positif.
+    const amount = this.depositAmount();
+    return amount !== null && amount > 0;
   });
 
   // ── Arriérés ─────────────────────────────────────────────────
@@ -330,6 +345,8 @@ export class TreasurerActionsComponent implements OnInit {
 
   // Membres bloquants : sans catégorie, ou avec des arriérés en mode "fixed"
   // (les arriérés "free" n'empêchent pas la cotisation familiale).
+  // Les membres déjà payés ce mois sont ignorés : ils ne reçoivent plus de
+  // cotisation familiale, donc leur état ne doit pas bloquer les autres.
   selectedFamilyBlockers = computed<FamilyBlocker[]>(() => {
     const fam = this.selectedFamily();
     const md = this.monthDetail();
@@ -339,6 +356,8 @@ export class TreasurerActionsComponent implements OnInit {
     const blockers: FamilyBlocker[] = [];
     for (const m of fam.members) {
       const info = md?.members.find(x => x.member_id === m.member_id);
+      // Déjà payé ce mois : on ne traite plus ce membre.
+      if (info?.status === 'paid') continue;
       if (info && info.category_id === null) {
         blockers.push({ member_id: m.member_id, full_name: m.full_name, reason: 'no-category' });
         continue;
@@ -357,8 +376,9 @@ export class TreasurerActionsComponent implements OnInit {
     if (this.contributionMode() === 'fixed') {
       return this.selectedFamilyBlockers().length === 0 && this.selectedFamilyPendingBreakdown().length > 0;
     }
-    const amtCtrl = this.familyForm.get('total_amount');
-    return !!amtCtrl?.valid;
+    // Mode libre : montant total saisi strictement positif.
+    const total = this.familyTotalAmount();
+    return total !== null && total > 0;
   });
 
   private monthLabels = [
