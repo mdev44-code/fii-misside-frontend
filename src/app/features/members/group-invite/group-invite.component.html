@@ -123,33 +123,40 @@
 
   <!-- ── Dernier lien créé (succès) ──────────────────────── -->
   @if (createdInvite() && !showForm()) {
-    <div class="success-banner">
-      <div class="success-banner__icon">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <polyline points="20 6 9 17 4 12"/>
+    <div class="success-banner" role="status">
+      <button type="button" class="success-banner__close" aria-label="Fermer" (click)="dismissSuccess()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>
-      </div>
-      <div class="success-banner__body">
-        <p class="success-banner__title">Lien créé avec succès !</p>
-        <p class="success-banner__sub">
-          {{ createdInvite()!.label ?? 'Lien sans nom' }} ·
-          {{ roleLabel(createdInvite()!.default_role) }} ·
-          {{ expiresLabel(createdInvite()!.expires_at) }}
-        </p>
-        <div class="link-row">
-          <span class="link-url">{{ createdInvite()!.invitation_link }}</span>
-          <button class="btn-copy" (click)="copyLink(createdInvite()!)">
-            @if (linkCopied() === createdInvite()!.id) {
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              Copié !
-            } @else {
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              Copier
-            }
-          </button>
+      </button>
+
+      <div class="success-banner__header">
+        <div class="success-banner__icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
         </div>
+        <p class="success-banner__title">Lien créé avec succès !</p>
       </div>
-      <button class="btn-new-link" (click)="newInvite()">+ Nouveau lien</button>
+
+      <p class="success-banner__sub">
+        {{ createdInvite()!.label ?? 'Lien sans nom' }} ·
+        {{ roleLabel(createdInvite()!.default_role) }} ·
+        {{ expiresLabel(createdInvite()!.expires_at) }}
+      </p>
+
+      <div class="success-banner__actions">
+        <button class="btn-copy" (click)="copyLink(createdInvite()!)">
+          @if (linkCopied() === createdInvite()!.id) {
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Copié !
+          } @else {
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copier
+          }
+        </button>
+        <button class="btn-new-link" (click)="newInvite()">+ Nouveau lien</button>
+      </div>
     </div>
   }
 
