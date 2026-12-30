@@ -1,4 +1,4 @@
-import {Component, inject, OnInit, signal} from '@angular/core';
+import {Component, inject, OnDestroy, OnInit, signal} from '@angular/core';
 import {GroupInviteResponse} from "../../../shared/models";
 import {FormBuilder, ReactiveFormsModule, Validators} from "@angular/forms";
 import {ApiService} from "../../../core/services/api.service";
@@ -19,10 +19,13 @@ import {RouterLink} from "@angular/router";
   templateUrl: './group-invite.component.html',
   styleUrl: './group-invite.component.scss'
 })
-export class GroupInviteComponent implements OnInit {
+export class GroupInviteComponent implements OnInit, OnDestroy {
   private fb    = inject(FormBuilder);
   private api   = inject(ApiService);
   private toast = inject(ToastService);
+
+  private static readonly SUCCESS_AUTO_DISMISS_MS = 8000;
+  private successTimer: ReturnType<typeof setTimeout> | null = null;
 
   // ── États ─────────────────────────────────────────────────────────────────
   loading        = signal(false);
@@ -66,6 +69,29 @@ export class GroupInviteComponent implements OnInit {
   // ── Init ──────────────────────────────────────────────────────────────────
   ngOnInit() { this.loadInvites(); }
 
+  ngOnDestroy() { this.clearSuccessTimer(); }
+
+  private showCreatedInvite(res: GroupInviteResponse) {
+    this.clearSuccessTimer();
+    this.createdInvite.set(res);
+    this.successTimer = setTimeout(() => {
+      this.createdInvite.set(null);
+      this.successTimer = null;
+    }, GroupInviteComponent.SUCCESS_AUTO_DISMISS_MS);
+  }
+
+  private clearSuccessTimer() {
+    if (this.successTimer !== null) {
+      clearTimeout(this.successTimer);
+      this.successTimer = null;
+    }
+  }
+
+  dismissSuccess() {
+    this.clearSuccessTimer();
+    this.createdInvite.set(null);
+  }
+
   loadInvites() {
     this.loadingList.set(true);
     this.api.get<GroupInviteResponse[]>('/members/group-invite').subscribe({
@@ -90,7 +116,7 @@ export class GroupInviteComponent implements OnInit {
 
     this.api.post<GroupInviteResponse>('/members/group-invite', body).subscribe({
       next: (res) => {
-        this.createdInvite.set(res);
+        this.showCreatedInvite(res);
         this.invites.update(list => [res, ...list]);
         this.loading.set(false);
         this.showForm.set(false);
@@ -148,7 +174,10 @@ export class GroupInviteComponent implements OnInit {
     this.api.deleteVoid(`/members/group-invite/${invite.id}/delete`).subscribe({
       next: () => {
         this.invites.update(list => list.filter(i => i.id !== invite.id));
-        if (this.createdInvite()?.id === invite.id) this.createdInvite.set(null);
+        if (this.createdInvite()?.id === invite.id) {
+          this.clearSuccessTimer();
+          this.createdInvite.set(null);
+        }
         this.toast.success('Lien supprimé.');
       },
       error: () => this.toast.error('Erreur lors de la suppression.'),
@@ -156,7 +185,7 @@ export class GroupInviteComponent implements OnInit {
   }
 
   // ── Helpers modal ─────────────────────────────────────────────────────────
-  newInvite() { this.createdInvite.set(null); this.showForm.set(true); }
+  newInvite() { this.clearSuccessTimer(); this.createdInvite.set(null); this.showForm.set(true); }
 
   get modalTitle(): string {
     return this.confirmModal().action === 'deactivate' ? 'Désactiver ce lien ?' : 'Supprimer ce lien ?';
