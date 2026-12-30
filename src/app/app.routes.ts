@@ -71,11 +71,6 @@ export const routes: Routes = [
 
       // Cotisations
       {
-        path: 'contributions',
-        loadComponent: () => import('./features/contributions/contribution-overview/contribution-overview.component')
-          .then(m => m.ContributionOverviewComponent),
-      },
-      {
         path: 'contributions/status',
         canActivate: [roleGuard(['treasurer', 'admin'])],
         loadComponent: () => import('./features/contributions/contribution-status/contribution-status.component')

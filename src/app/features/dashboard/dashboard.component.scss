@@ -231,8 +231,10 @@ $radius:   14px;
   background: rgba(255,255,255,0.6);
   cursor: pointer;
   transition: all 0.15s;
-  &:hover { border-color: rgba(35,112,68,0.3); color: $green; }
+  white-space: nowrap;
+  &:hover:not(&--active) { border-color: rgba(35,112,68,0.3); color: $green; }
   &--active { background: $green; border-color: $green; color: #fff; font-weight: 600; }
+  &--active:hover { background: $green; border-color: $green; color: #fff; }
 }
 
 // ── Badge "Ce mois" ───────────────────────────────────────────

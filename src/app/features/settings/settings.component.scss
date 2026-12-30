@@ -1,14 +1,17 @@
 // ── Variables (identiques aux autres pages) ───────────────────────────────
 $green:       rgb(35, 112, 68);
+$green-d:     rgb(22, 78, 47);
 $green-light: rgba(35, 112, 68, 0.08);
 $cream:       rgb(245, 240, 232);
 $ink:         #0d1a10;
-$dim:         #6b7d6f;
+$dim:         #56675a;
 $border:      rgba(35, 112, 68, 0.13);
 $red:         #c62828;
+$amber-bg:    rgba(245, 158, 11, 0.10);
+$amber-bd:    rgba(245, 158, 11, 0.28);
+$amber-ink:   #7a4f00;
 
 // ── Page ─────────────────────────────────────────────────────────────────
-// Gouttières alignées sur .navbar__inner via --page-x / --page-max (styles.scss)
 .settings-page {
   min-height: 100dvh;
   background: $cream;
@@ -30,50 +33,34 @@ $red:         #c62828;
   margin-bottom: 24px;
 
   &__icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    background: $green;
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: 42px; height: 42px; border-radius: 12px;
+    background: $green; color: white;
+    display: flex; align-items: center; justify-content: center;
     flex-shrink: 0;
   }
 
   &__title {
     font-family: 'Sora', sans-serif;
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: $ink;
-    margin: 0 0 2px;
-    line-height: 1.2;
+    font-size: 1.25rem; font-weight: 700; color: $ink;
+    margin: 0 0 2px; line-height: 1.2;
   }
 
   &__sub {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.8125rem;
-    color: $dim;
-    margin: 0;
+    font-size: 0.8125rem; color: $dim; margin: 0;
   }
 }
 
 // ── Skeleton ────────────────────────────────────────────────────────────────
-
 .settings-skeleton {
+  display: flex; flex-direction: column; gap: 12px;
+
   &__card {
-    background: white;
-    border: 1px solid $border;
-    border-radius: 16px;
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    background: white; border: 1px solid $border; border-radius: 16px;
+    padding: 24px; display: flex; flex-direction: column; gap: 12px;
   }
 
   &__line {
-    height: 14px;
-    border-radius: 6px;
+    height: 14px; border-radius: 6px;
     background: linear-gradient(90deg, #e8e8e4 25%, #f0f0ec 50%, #e8e8e4 75%);
     background-size: 200% 100%;
     animation: shimmer 1.4s infinite;
@@ -83,6 +70,12 @@ $red:         #c62828;
   }
 }
 
+.skel-row {
+  height: 58px; border-radius: 12px; margin-bottom: 8px;
+  background: linear-gradient(90deg, #e8e8e4 25%, #f0f0ec 50%, #e8e8e4 75%);
+  background-size: 200% 100%; animation: shimmer 1.4s infinite;
+}
+
 @keyframes shimmer {
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
@@ -90,55 +83,41 @@ $red:         #c62828;
 
 // ── Card ──────────────────────────────────────────────────────────────────
 .settings-card {
-  background: white;
-  border: 1px solid $border;
-  border-radius: 14px;
+  background: white; border: 1px solid $border; border-radius: 14px;
   overflow: hidden;
 
+  &--spaced { margin-top: 16px; }
+
   &__head {
-    padding: 18px 18px 14px;
-    border-bottom: 1px solid $border;
+    padding: 18px 18px 14px; border-bottom: 1px solid $border;
+
+    &--row {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
   }
 
   &__title-wrap {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    margin-bottom: 4px;
-    color: $green;
+    display: flex; align-items: center; gap: 7px;
+    margin-bottom: 4px; color: $green;
   }
 
   &__title {
     font-family: 'Sora', sans-serif;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    color: $ink;
-    margin: 0;
+    font-size: 0.9375rem; font-weight: 600; color: $ink; margin: 0;
   }
 
   &__desc {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.8rem;
-    color: $dim;
-    margin: 0;
-    line-height: 1.5;
+    font-size: 0.8rem; color: $dim; margin: 0; line-height: 1.5;
   }
 
-  &__body {
-    padding: 18px;
-  }
+  &__body { padding: 18px; }
 
   &__meta {
-    padding: 10px 18px;
-    border-top: 1px solid $border;
+    padding: 10px 18px; border-top: 1px solid $border;
     background: rgba($green-light, 0.5);
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.75rem;
-    color: $dim;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex-wrap: wrap;
+    font-size: 0.75rem; color: $dim;
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
 
     strong { color: $ink; font-weight: 600; }
     svg { flex-shrink: 0; opacity: 0.7; }
@@ -146,27 +125,15 @@ $red:         #c62828;
 }
 
 // ── Mode options ────────────────────────────────────────────────────────────
-.mode-options {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+.mode-options { display: flex; flex-direction: column; gap: 10px; }
 
 .mode-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 13px 14px;
-  border: 1.5px solid $border;
-  border-radius: 11px;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-  background: transparent;
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 13px 14px; border: 1.5px solid $border; border-radius: 11px;
+  cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  background: transparent; min-height: 44px;
 
-  &--active {
-    border-color: $green;
-    background: $green-light;
-  }
+  &--active { border-color: $green; background: $green-light; }
 
   &:hover:not(&--active) {
     border-color: rgba(35, 112, 68, 0.3);
@@ -174,203 +141,347 @@ $red:         #c62828;
   }
 
   &__radio {
-    position: absolute;
-    opacity: 0;
-    width: 0;
-    height: 0;
-    pointer-events: none;
+    position: absolute; opacity: 0;
+    width: 0; height: 0; pointer-events: none;
   }
 
-  &__content {
-    flex: 1;
-    min-width: 0;
-  }
+  &__content { flex: 1; min-width: 0; }
 
   &__header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 3px;
+    display: flex; align-items: center; gap: 8px; margin-bottom: 3px;
   }
 
   &__check {
-    width: 19px;
-    height: 19px;
-    border-radius: 50%;
-    border: 1.5px solid $border;
-    background: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    color: white;
+    width: 19px; height: 19px; border-radius: 50%;
+    border: 1.5px solid $border; background: white;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; color: white;
     transition: background 0.15s, border-color 0.15s;
 
-    .mode-option--active & {
-      background: $green;
-      border-color: $green;
-    }
+    .mode-option--active & { background: $green; border-color: $green; }
   }
 
-  &__name {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: $ink;
-  }
+  &__name { font-size: 0.875rem; font-weight: 600; color: $ink; }
 
   &__detail {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.7875rem;
-    color: $dim;
-    margin: 0;
-    line-height: 1.5;
-    padding-left: 27px; // aligne sous le nom
+    font-size: 0.7875rem; color: $dim; margin: 0; line-height: 1.5;
+    padding-left: 27px;
   }
 }
 
-// ── Champ montant ────────────────────────────────────────────────────────────
-.amount-field {
-  margin-top: 14px;
-  padding-top: 14px;
+// ── Avertissement en ligne ────────────────────────────────────────────────
+.inline-warn {
+  margin-top: 12px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px; border-radius: 10px;
+  background: $amber-bg; border: 1px solid $amber-bd;
+  color: $amber-ink; font-size: 0.8125rem;
+
+  svg { flex-shrink: 0; }
+
+  &--sm {
+    padding: 8px 10px; font-size: 0.75rem; margin-top: 6px;
+  }
+}
+
+.inline-help {
+  margin-top: 8px; font-size: 0.75rem; color: $dim;
+}
+
+// ── Bouton primaire (tête de card) ────────────────────────────────────────
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 8px 14px;
+  background: $green; color: #fff; border: none; border-radius: 10px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.8125rem; font-weight: 700;
+  cursor: pointer; transition: background 0.15s;
+
+  &:hover:not(:disabled) { background: $green-d; }
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+  svg { flex-shrink: 0; }
+}
+
+.btn-outline {
+  min-height: 36px; padding: 6px 12px;
+  background: white; color: $green; border: 1.5px solid $border;
+  border-radius: 8px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.8125rem; font-weight: 600;
+  cursor: pointer; transition: all 0.15s;
+
+  &:hover:not(:disabled) { border-color: rgba(35,112,68,0.3); background: rgba(35,112,68,0.04); }
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  &--danger { color: $red; border-color: rgba(198,40,40,0.25); }
+  &--danger:hover:not(:disabled) { background: rgba(198,40,40,0.06); border-color: rgba(198,40,40,0.35); }
+
+  &--sm { padding: 5px 10px; font-size: 0.75rem; min-height: 32px; }
+}
+
+.btn-ghost {
+  min-height: 44px; padding: 8px 14px;
+  background: transparent; color: $dim; border: 1.5px solid $border;
+  border-radius: 10px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.8125rem; font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: $green-light; color: $ink; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.btn-danger {
+  min-height: 44px; padding: 8px 14px;
+  background: $red; color: #fff; border: none; border-radius: 10px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.8125rem; font-weight: 700;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: #a81d1d; }
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+}
+
+// ── Liste des catégories ──────────────────────────────────────────────────
+.cat-list { display: flex; flex-direction: column; gap: 10px; }
+
+.cat-card {
+  border: 1px solid $border; border-radius: 12px;
+  background: #fff; overflow: hidden;
+  transition: border-color 0.15s;
+  &--open { border-color: rgba(35,112,68,0.25); }
+}
+
+.cat-card__head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; width: 100%;
+  padding: 12px 14px; min-height: 44px;
+  border: 0; background: transparent; text-align: left;
+  font-family: inherit; cursor: pointer;
+
+  &:hover { background: rgba(35,112,68,0.03); }
+}
+
+.cat-card__title { min-width: 0; flex: 1; }
+.cat-card__name {
+  font-family: 'Sora', sans-serif; font-size: 0.9375rem; font-weight: 700;
+  color: $ink; margin: 0; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cat-card__sub {
+  font-size: 0.75rem; color: $dim; margin-top: 2px;
+}
+
+.cat-card__chev {
+  color: $dim; flex-shrink: 0;
+  display: inline-flex; transition: transform 0.2s;
+  .cat-card--open & { transform: rotate(180deg); color: $green; }
+}
+
+.cat-card__body {
+  padding: 4px 14px 14px;
   border-top: 1px dashed $border;
+}
 
-  &__label {
-    display: block;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: $ink;
-    margin-bottom: 7px;
+.cat-card__actions {
+  display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0;
+}
+
+.cat-card__empty {
+  font-size: 0.8125rem; color: $dim; margin: 8px 0;
+}
+
+.cat-members { list-style: none; padding: 0; margin: 0; }
+.cat-members__row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 0; border-top: 1px solid rgba(35,112,68,0.06);
+}
+.cat-members__row:first-child { border-top: none; }
+
+.cat-members__avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  background: rgba(35,112,68,0.10); color: $green;
+  font-family: 'Sora', sans-serif; font-size: 0.6875rem; font-weight: 800;
+}
+.cat-members__info { flex: 1; min-width: 0; }
+.cat-members__name {
+  font-size: 0.875rem; font-weight: 600; color: $ink;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cat-members__phone { font-size: 0.75rem; color: $dim; }
+
+.cat-members__remove {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: transparent; color: $red; border: 1px solid transparent;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+
+  &:hover:not(:disabled) { background: rgba(198,40,40,0.06); border-color: rgba(198,40,40,0.2); }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+}
+
+// ── À classer ─────────────────────────────────────────────────────────────
+.unclassified-list { list-style: none; padding: 0; margin: 0; }
+
+.unclassified-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 0; border-top: 1px solid rgba(35,112,68,0.06);
+  min-height: 44px;
+
+  &:first-child { border-top: none; }
+}
+
+.unclassified-row__avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  background: rgba(220,38,38,0.10); color: #dc2626;
+  font-family: 'Sora', sans-serif; font-size: 0.75rem; font-weight: 800;
+}
+
+.unclassified-row__info { flex: 1; min-width: 0; }
+.unclassified-row__name {
+  font-size: 0.875rem; font-weight: 600; color: $ink;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.unclassified-row__phone { font-size: 0.75rem; color: $dim; }
+
+.empty-note {
+  padding: 14px; border: 1px dashed $border; border-radius: 10px;
+  color: $dim; font-size: 0.8125rem; text-align: center; line-height: 1.5;
+
+  &--ok {
+    display: flex; align-items: center; gap: 6px; justify-content: center;
+    color: $green-d; border-color: rgba(35,112,68,0.3); background: $green-light;
+    svg { flex-shrink: 0; }
   }
+}
 
-  &__input-wrap {
-    display: flex;
-    align-items: stretch;
-    border: 1.5px solid $border;
-    border-radius: 10px;
-    overflow: hidden;
-    background: white;
-    transition: border-color 0.15s;
+// ── Modales ────────────────────────────────────────────────────────────────
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(13,26,16,0.45);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 16px;
 
-    &:focus-within {
-      border-color: $green;
-    }
-  }
-
-  &__input {
-    flex: 1;
-    border: none;
-    outline: none;
-    padding: 10px 13px;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.9375rem;
-    color: $ink;
-    background: transparent;
-    min-width: 0;
-
-    &::placeholder { color: rgba(107, 125, 111, 0.55); }
-
-    &::-webkit-inner-spin-button,
-    &::-webkit-outer-spin-button {
-      opacity: 0.4;
-    }
-  }
-
-  &__suffix {
-    display: flex;
+  @media (min-width: 640px) {
     align-items: center;
-    padding: 10px 13px;
-    background: $green-light;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: $green;
-    border-left: 1px solid $border;
-    white-space: nowrap;
-  }
-
-  &__error {
-    margin: 5px 0 0;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.75rem;
-    color: $red;
   }
 }
 
-// ── Barre d'actions ───────────────────────────────────────────────────────────
-.settings-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
-  justify-content: flex-end;
+.modal {
+  width: 100%; max-width: 440px;
+  background: #fff; border-radius: 20px;
+  padding: 20px 20px 18px;
+  max-height: 85vh; overflow-y: auto;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.18);
 
-  button {
-    border: none;
-    border-radius: 10px;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.875rem;
-    font-weight: 500;
-    cursor: pointer;
-    padding: 10px 18px;
-    transition: opacity 0.15s, background 0.15s;
-
-    &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-  }
-
-  &__cancel {
-    background: transparent;
-    color: $dim;
-    border: 1.5px solid $border !important;
-
-    &:hover:not(:disabled) {
-      background: $green-light;
-      color: $ink;
-    }
-  }
-
-  &__save {
-    background: $green;
-    color: white;
-    display: flex;
-    align-items: center;
-    gap: 7px;
-
-    &:hover:not(:disabled) {
-      background: rgb(28, 90, 55);
-    }
-  }
-
-  &__spinner {
-    width: 13px;
-    height: 13px;
-    border: 2px solid rgba(white, 0.35);
-    border-top-color: white;
-    border-radius: 50%;
-    animation: spin 0.7s linear infinite;
+  @media (max-width: 639px) {
+    border-radius: 20px 20px 0 0;
+    max-height: 90vh;
   }
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
+.modal__title {
+  font-family: 'Sora', sans-serif; font-size: 1.0625rem; font-weight: 800;
+  color: $ink; margin: 0 0 8px;
 }
 
-// ── Responsive ───────────────────────────────────────────────────────────────
+.modal__text {
+  font-size: 0.875rem; color: $dim; line-height: 1.5;
+  margin: 0 0 14px;
+  strong { color: $ink; font-weight: 700; }
+
+  &--small { font-size: 0.8125rem; }
+}
+
+.modal__label {
+  display: block; font-size: 0.75rem; font-weight: 600;
+  color: $dim; margin: 10px 0 6px; text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.modal__input {
+  width: 100%;
+  min-height: 44px; padding: 10px 12px;
+  border: 1.5px solid $border; border-radius: 10px;
+  background: #fff; color: $ink;
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.9375rem;
+  outline: none; transition: border-color 0.15s;
+
+  &:focus { border-color: $green; }
+}
+
+.modal__amount {
+  display: flex; align-items: stretch; gap: 0;
+  border: 1.5px solid $border; border-radius: 10px;
+  background: #fff; overflow: hidden;
+
+  &:focus-within { border-color: $green; }
+
+  .modal__input {
+    border: none; border-radius: 0; flex: 1; min-width: 0;
+    &:focus { border-color: transparent; }
+  }
+}
+.modal__suffix {
+  display: flex; align-items: center; padding: 0 12px;
+  background: $green-light; color: $green;
+  font-size: 0.8125rem; font-weight: 700;
+  border-left: 1px solid $border; white-space: nowrap;
+}
+
+.modal__error {
+  font-size: 0.8125rem; color: $red; margin-top: 10px;
+}
+
+.modal__actions {
+  display: flex; gap: 8px; margin-top: 18px; justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.modal__members {
+  list-style: none; margin: 0; padding: 0;
+  max-height: 320px; overflow-y: auto;
+  border: 1px solid $border; border-radius: 10px;
+}
+
+.modal__member {
+  border-top: 1px solid rgba(35,112,68,0.06);
+  &:first-child { border-top: none; }
+}
+
+.modal__member-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; min-height: 44px; cursor: pointer;
+
+  &:hover { background: rgba(35,112,68,0.03); }
+  input[type="checkbox"] { width: 18px; height: 18px; accent-color: $green; cursor: pointer; }
+}
+
+.modal__member-info { display: flex; flex-direction: column; min-width: 0; }
+.modal__member-name {
+  font-size: 0.875rem; font-weight: 600; color: $ink;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.modal__member-phone { font-size: 0.75rem; color: $dim; }
+
+.spinner {
+  width: 13px; height: 13px;
+  border: 2px solid rgba(white, 0.35);
+  border-top-color: white; border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
 @media (max-width: 480px) {
-  .settings-header {
-    margin-bottom: 20px;
-    &__title { font-size: 1.125rem; }
-  }
-
-  .settings-actions {
+  .settings-header { margin-bottom: 20px; &__title { font-size: 1.125rem; } }
+  .settings-card__head--row { flex-direction: column; align-items: stretch; }
+  .btn-primary { justify-content: center; }
+  .modal__actions {
     flex-direction: column-reverse;
-
-    button {
-      width: 100%;
-      justify-content: center;
-    }
+    button { width: 100%; justify-content: center; }
   }
 }

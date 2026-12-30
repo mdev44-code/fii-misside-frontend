@@ -6,34 +6,7 @@ import {BottomNavComponent} from "../../../shared/components/bottom-nav/bottom-n
 import {FcfaPipe} from "../../../shared/pipes/fcfa.pipe";
 import {NavbarComponent} from "../../../shared/components/navbar/navbar.component";
 import {ActivatedRoute, RouterLink} from "@angular/router";
-import {ContributionMode} from "../../../shared/models";
-
-type MemberStatus = 'paid' | 'pending' | 'unpaid';
-
-interface MonthMember {
-  member_id: string;
-  full_name: string;
-  phone_number: string;
-  category_id: string | null;
-  category_name: string | null;
-  expected_amount: number | null;
-  paid_amount: number | null;
-  status: MemberStatus;
-  paid_late: boolean;
-  confirmed_at: string | null;
-}
-
-interface MonthDetail {
-  month: number;
-  year: number;
-  mode: ContributionMode;
-  is_current: boolean;
-  members: MonthMember[];
-  paid_count: number;
-  total_count: number;
-  collected: number;
-  expected: number | null;
-}
+import {ContributionMode, MonthDetail, MonthMember} from "../../../shared/models";
 
 type Filter = 'all' | 'paid' | 'pending' | 'unpaid';
 

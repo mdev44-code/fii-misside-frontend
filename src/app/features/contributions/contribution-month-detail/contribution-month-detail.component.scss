@@ -92,9 +92,11 @@ $amber-ink:#7a4f00;
   font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.8125rem; font-weight: 600;
   color: $dim; background: rgba(255,255,255,0.65); cursor: pointer;
   transition: all 0.15s;
+  white-space: nowrap;
 
-  &:hover { border-color: rgba(35,112,68,0.3); color: $green; }
+  &:hover:not(&--active) { border-color: rgba(35,112,68,0.3); color: $green; }
   &--active { background: $green; border-color: $green; color: #fff; }
+  &--active:hover { background: $green; border-color: $green; color: #fff; }
   &--active .filter-btn__count { background: rgba(255,255,255,0.22); color: #fff; }
 }
 

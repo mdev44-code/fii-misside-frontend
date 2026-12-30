@@ -42,13 +42,15 @@
       </button>
     </div>
 
-    <!-- Période (lecture seule, déterminée par le serveur) -->
+    <!-- Période -->
     @if (eligibleLoaded()) {
       <div class="period-pill">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
         </svg>
         Cotisation de <strong>{{ monthLabel(eligibleMonth()) }} {{ eligibleYear() }}</strong>
+        · Mode
+        @if (contributionMode() === 'fixed') { <strong>fixe</strong> } @else { <strong>libre</strong> }
       </div>
     }
 
@@ -63,8 +65,8 @@
               <div class="custom-select__trigger">
                 <svg class="custom-select__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 <span [class.custom-select__placeholder]="!selectedMember()">
-                {{ selectedMember() ? (selectedMember()!.full_name + ' — ' + (selectedMember()!.phone_number | phone)) : 'Sélectionner un membre…' }}
-              </span>
+                  {{ selectedMember() ? (selectedMember()!.full_name + ' — ' + (selectedMember()!.phone_number | phone)) : 'Sélectionner un membre…' }}
+                </span>
                 <svg class="custom-select__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
               </div>
               @if (openDropdown() === 'member') {
@@ -101,14 +103,71 @@
             @if (isDepositInvalid('member_id')) { <span class="field-error">Veuillez sélectionner un membre</span> }
           </div>
 
-          <div class="field-group" [class.field-group--error]="isDepositInvalid('amount')">
-            <label class="field-label">Montant <span class="req">*</span></label>
-            <div class="field-wrap">
-              <span class="field-currency">XOF</span>
-              <input class="field-input field-input--currency" type="number" formControlName="amount" placeholder="5 000" min="1" />
+          <!-- Récapitulatif (mode fixe) ou bloqueurs — en mode fixe uniquement -->
+          @if (contributionMode() === 'fixed' && selectedMember()) {
+            @if (!monthDetailLoaded()) {
+              <div class="info-pill info-pill--muted">
+                Chargement des informations de cotisation…
+              </div>
+            } @else if (!selectedMemberHasCategory()) {
+              <div class="blocker-box">
+                <div class="blocker-box__head">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                  </svg>
+                  Ce membre n'a pas de catégorie
+                </div>
+                <p class="blocker-box__text">
+                  Affectez-le à une catégorie pour qu'il puisse cotiser ce mois-ci.
+                </p>
+                <a routerLink="/settings" class="blocker-box__link">
+                  Aller dans Paramètres
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                </a>
+              </div>
+            } @else if (selectedMemberHasFixedArrears()) {
+              <div class="blocker-box">
+                <div class="blocker-box__head">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                  </svg>
+                  Ce membre a des arriérés en mode fixe
+                </div>
+                <p class="blocker-box__text">
+                  Réglez d'abord ses arriérés avant d'enregistrer la cotisation du mois.
+                </p>
+                <button type="button" class="blocker-box__link" (click)="goToArrearsTab()">
+                  Aller aux arriérés
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              </div>
+            } @else {
+              <div class="ro-grid">
+                <div class="ro-item">
+                  <span class="ro-item__label">Catégorie</span>
+                  <span class="ro-item__value">{{ selectedMemberInfo()!.category_name }}</span>
+                </div>
+                <div class="ro-item">
+                  <span class="ro-item__label">Montant du mois</span>
+                  <span class="ro-item__value ro-item__value--amount">
+                    {{ selectedMemberExpectedAmount() | fcfa }}
+                  </span>
+                </div>
+              </div>
+            }
+          }
+
+          <!-- Mode libre : saisie du montant (comportement d'avant le lot) -->
+          @if (contributionMode() === 'free') {
+            <div class="field-group" [class.field-group--error]="isDepositInvalid('amount')">
+              <label class="field-label">Montant <span class="req">*</span></label>
+              <div class="field-wrap">
+                <span class="field-currency">XOF</span>
+                <input class="field-input field-input--currency" type="number" formControlName="amount" placeholder="5 000" min="1" />
+              </div>
+              @if (isDepositInvalid('amount')) { <span class="field-error">Montant requis (> 0)</span> }
             </div>
-            @if (isDepositInvalid('amount')) { <span class="field-error">Montant requis (> 0)</span> }
-          </div>
+          }
 
           <div class="field-group" [class.field-group--error]="isDepositInvalid('description')">
             <label class="field-label">
@@ -128,7 +187,7 @@
             </div>
           }
 
-          <button type="submit" class="btn-submit btn-submit--green" [disabled]="loading()">
+          <button type="submit" class="btn-submit btn-submit--green" [disabled]="!canSubmitDeposit()">
             @if (loading()) { <span class="spinner"></span> Enregistrement… }
             @else {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
@@ -137,9 +196,9 @@
           </button>
         </form>
       </div>
-    } <!-- fin individual -->
+    }
 
-      <!-- ── Cotisation familiale ────────────────────────────── -->
+    <!-- ── Cotisation familiale ────────────────────────────── -->
     @if (depositTab() === 'family') {
       <div class="form-card">
         <form [formGroup]="familyForm" (ngSubmit)="submitFamilyDeposit()" novalidate class="form">
@@ -153,13 +212,13 @@
                   <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
                 </svg>
                 <span [class.custom-select__placeholder]="!selectedFamily()">
-                @if (selectedFamily()) {
-                  {{ selectedFamily()!.name }}
-                  <span class="family-count-hint">— {{ selectedFamilyRemaining() }} membre(s) restant(s)</span>
-                } @else {
-                  Sélectionner une famille…
-                }
-              </span>
+                  @if (selectedFamily()) {
+                    {{ selectedFamily()!.name }}
+                    <span class="family-count-hint">— {{ selectedFamilyRemaining() }} membre(s) restant(s)</span>
+                  } @else {
+                    Sélectionner une famille…
+                  }
+                </span>
                 <svg class="custom-select__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
               </div>
               @if (openDropdown() === 'family') {
@@ -196,31 +255,90 @@
             @if (isFamilyInvalid('family_id')) { <span class="field-error">Veuillez sélectionner une famille</span> }
           </div>
 
-          <!-- Montant total -->
-          <div class="field-group" [class.field-group--error]="isFamilyInvalid('total_amount')">
-            <label class="field-label">Montant total <span class="req">*</span></label>
-            <div class="field-wrap">
-              <span class="field-currency">XOF</span>
-              <input class="field-input field-input--currency" type="number" formControlName="total_amount" placeholder="20 000" min="1" />
-            </div>
-            @if (isFamilyInvalid('total_amount')) { <span class="field-error">Montant requis (> 0)</span> }
-          </div>
+          <!-- ── MODE FIXE : récapitulatif ou bloqueurs ─────── -->
+          @if (contributionMode() === 'fixed' && selectedFamily()) {
+            @if (!monthDetailLoaded()) {
+              <div class="info-pill info-pill--muted">
+                Chargement des informations de cotisation…
+              </div>
+            } @else if (selectedFamilyBlockers().length > 0) {
+              <div class="blocker-box">
+                <div class="blocker-box__head">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                  </svg>
+                  Membres bloquants
+                </div>
+                <p class="blocker-box__text">
+                  Les membres suivants empêchent la cotisation familiale ce mois-ci.
+                </p>
+                <ul class="blocker-box__list">
+                  @for (b of selectedFamilyBlockers(); track b.member_id) {
+                    <li>
+                      <strong>{{ b.full_name }}</strong>
+                      @if (b.reason === 'no-category') {
+                        — sans catégorie
+                      } @else {
+                        — arriérés en mode fixe à régler
+                      }
+                    </li>
+                  }
+                </ul>
+                <div class="blocker-box__actions">
+                  <a routerLink="/settings" class="blocker-box__link">Paramètres</a>
+                  <button type="button" class="blocker-box__link" (click)="goToArrearsTab()">Aller aux arriérés</button>
+                </div>
+              </div>
+            } @else if (selectedFamilyPendingBreakdown().length === 0) {
+              <div class="empty-note">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                Aucun membre à cotiser pour cette famille ce mois-ci.
+              </div>
+            } @else {
+              <div class="family-fixed">
+                <p class="family-fixed__title">Détail par membre ({{ selectedFamilyPendingBreakdown().length }})</p>
+                <ul class="family-fixed__list">
+                  @for (fm of selectedFamilyPendingBreakdown(); track fm.member_id) {
+                    <li class="family-fixed__row">
+                      <span class="family-fixed__name">{{ fm.full_name }}</span>
+                      <span class="family-fixed__amount">{{ fm.expected_amount | fcfa }}</span>
+                    </li>
+                  }
+                </ul>
+                <div class="family-fixed__total">
+                  <span>Total famille</span>
+                  <strong>{{ selectedFamilyFixedTotal() | fcfa }}</strong>
+                </div>
+              </div>
+            }
+          }
 
-          <!-- Info calcul automatique -->
-          @if (selectedFamily() && selectedFamilyRemaining() > 0) {
-            <div class="family-calc-info">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
-              </svg>
-              <span>
-                Le montant sera divisé entre les
-                <strong>{{ selectedFamilyRemaining() }} membre(s) restant(s)</strong>
-                de la famille.
-                @if (familyForm.get('total_amount')?.value) {
-                  Soit environ <strong>{{ (familyForm.get('total_amount')!.value! / selectedFamilyRemaining()) | fcfa }}</strong> par membre.
-                }
-              </span>
+          <!-- ── MODE LIBRE : saisie du montant ─────────────── -->
+          @if (contributionMode() === 'free') {
+            <div class="field-group" [class.field-group--error]="isFamilyInvalid('total_amount')">
+              <label class="field-label">Montant total <span class="req">*</span></label>
+              <div class="field-wrap">
+                <span class="field-currency">XOF</span>
+                <input class="field-input field-input--currency" type="number" formControlName="total_amount" placeholder="20 000" min="1" />
+              </div>
+              @if (isFamilyInvalid('total_amount')) { <span class="field-error">Montant requis (> 0)</span> }
             </div>
+
+            @if (selectedFamily() && selectedFamilyRemaining() > 0) {
+              <div class="family-calc-info">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                <span>
+                  Le montant sera divisé entre les
+                  <strong>{{ selectedFamilyRemaining() }} membre(s) restant(s)</strong>
+                  de la famille.
+                  @if (familyForm.get('total_amount')?.value) {
+                    Soit environ <strong>{{ (familyForm.get('total_amount')!.value! / selectedFamilyRemaining()) | fcfa }}</strong> par membre.
+                  }
+                </span>
+              </div>
+            }
           }
 
           @if (errorMessage()) {
@@ -230,7 +348,7 @@
             </div>
           }
 
-          <button type="submit" class="btn-submit btn-submit--green" [disabled]="loading()">
+          <button type="submit" class="btn-submit btn-submit--green" [disabled]="!canSubmitFamily()">
             @if (loading()) { <span class="spinner"></span> Enregistrement… }
             @else {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
@@ -239,92 +357,92 @@
           </button>
         </form>
       </div>
-    } <!-- fin family -->
+    }
 
   }
 
   <!-- ── FORMULAIRE DÉPENSE ────────────────────────────────── -->
-@if (activeTab() === 'expense') {
-  <div class="form-card">
-    <form [formGroup]="expenseForm" (ngSubmit)="submitExpense()" novalidate class="form">
+  @if (activeTab() === 'expense') {
+    <div class="form-card">
+      <form [formGroup]="expenseForm" (ngSubmit)="submitExpense()" novalidate class="form">
 
-      <div class="field-group" [class.field-group--error]="isExpenseInvalid('amount')">
-        <label class="field-label">Montant <span class="req">*</span></label>
-        <div class="field-wrap">
-          <span class="field-currency">XOF</span>
-          <input class="field-input field-input--currency" type="number" formControlName="amount" placeholder="50 000" min="1" />
+        <div class="field-group" [class.field-group--error]="isExpenseInvalid('amount')">
+          <label class="field-label">Montant <span class="req">*</span></label>
+          <div class="field-wrap">
+            <span class="field-currency">XOF</span>
+            <input class="field-input field-input--currency" type="number" formControlName="amount" placeholder="50 000" min="1" />
+          </div>
+          @if (isExpenseInvalid('amount')) { <span class="field-error">Montant requis (> 0)</span> }
         </div>
-        @if (isExpenseInvalid('amount')) { <span class="field-error">Montant requis (> 0)</span> }
-      </div>
 
-      <div class="field-group" [class.field-group--error]="isExpenseInvalid('description')">
-        <label class="field-label">
-          Description <span class="req">*</span>
-          <span class="field-counter">{{ expenseForm.get('description')!.value.length }}/100</span>
-        </label>
-        <div class="field-wrap">
-          <svg class="field-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>
-          <input class="field-input" type="text" formControlName="description" maxlength="100" placeholder="Ex: achat matériel réunion" />
+        <div class="field-group" [class.field-group--error]="isExpenseInvalid('description')">
+          <label class="field-label">
+            Description <span class="req">*</span>
+            <span class="field-counter">{{ expenseForm.get('description')!.value.length }}/100</span>
+          </label>
+          <div class="field-wrap">
+            <svg class="field-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>
+            <input class="field-input" type="text" formControlName="description" maxlength="100" placeholder="Ex: achat matériel réunion" />
+          </div>
+          @if (isExpenseInvalid('description')) { <span class="field-error">Description requise (min 5 caractères)</span> }
         </div>
-        @if (isExpenseInvalid('description')) { <span class="field-error">Description requise (min 5 caractères)</span> }
-      </div>
 
-      <div class="field-group">
-        <label class="field-label">Projet lié <span class="opt">optionnel</span></label>
-        <div class="custom-select" [class.custom-select--open]="openDropdown() === 'project'" (click)="toggleDropdown('project', $event)">
-          <div class="custom-select__trigger">
-            <svg class="custom-select__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-            <span [class.custom-select__placeholder]="!selectedProject()">
+        <div class="field-group">
+          <label class="field-label">Projet lié <span class="opt">optionnel</span></label>
+          <div class="custom-select" [class.custom-select--open]="openDropdown() === 'project'" (click)="toggleDropdown('project', $event)">
+            <div class="custom-select__trigger">
+              <svg class="custom-select__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span [class.custom-select__placeholder]="!selectedProject()">
                 {{ selectedProject() ? selectedProject()!.title : 'Aucun projet' }}
               </span>
-            <svg class="custom-select__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-          </div>
-          @if (openDropdown() === 'project') {
-            <div class="custom-select__menu" (click)="$event.stopPropagation()">
-              <div class="custom-select__option" [class.custom-select__option--selected]="!selectedProject()" (click)="selectProject(null, $event)">
-                <span class="option-none">Aucun projet</span>
-                @if (!selectedProject()) {
-                  <svg class="option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                }
-              </div>
-              @for (p of projects(); track p.id) {
-                <div class="custom-select__option" [class.custom-select__option--selected]="selectedProject()?.id === p.id" (click)="selectProject(p, $event)">
-                  <div>
-                    <p class="option-name">{{ p.title }}</p>
-                    <p class="option-sub option-sub--status">{{ p.status }}</p>
-                  </div>
-                  @if (selectedProject()?.id === p.id) {
+              <svg class="custom-select__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            @if (openDropdown() === 'project') {
+              <div class="custom-select__menu" (click)="$event.stopPropagation()">
+                <div class="custom-select__option" [class.custom-select__option--selected]="!selectedProject()" (click)="selectProject(null, $event)">
+                  <span class="option-none">Aucun projet</span>
+                  @if (!selectedProject()) {
                     <svg class="option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                   }
                 </div>
-              }
-            </div>
-          }
+                @for (p of projects(); track p.id) {
+                  <div class="custom-select__option" [class.custom-select__option--selected]="selectedProject()?.id === p.id" (click)="selectProject(p, $event)">
+                    <div>
+                      <p class="option-name">{{ p.title }}</p>
+                      <p class="option-sub option-sub--status">{{ p.status }}</p>
+                    </div>
+                    @if (selectedProject()?.id === p.id) {
+                      <svg class="option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
         </div>
-      </div>
 
-      <div class="warning-box">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        Cette action déduira le montant de la caisse. Assurez-vous que le retrait Wave a bien été effectué.
-      </div>
-
-      @if (errorMessage()) {
-        <div class="alert-error">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          {{ errorMessage() }}
+        <div class="warning-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Cette action déduira le montant de la caisse. Assurez-vous que le retrait Wave a bien été effectué.
         </div>
-      }
 
-      <button type="submit" class="btn-submit btn-submit--red" [disabled]="loading()">
-        @if (loading()) { <span class="spinner"></span> Enregistrement… }
-        @else {
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-          Enregistrer la dépense
+        @if (errorMessage()) {
+          <div class="alert-error">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            {{ errorMessage() }}
+          </div>
         }
-      </button>
-    </form>
-  </div>
-}
+
+        <button type="submit" class="btn-submit btn-submit--red" [disabled]="loading()">
+          @if (loading()) { <span class="spinner"></span> Enregistrement… }
+          @else {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Enregistrer la dépense
+          }
+        </button>
+      </form>
+    </div>
+  }
 
   <!-- ── FORMULAIRE ARRIÉRÉS ────────────────────────────────── -->
   @if (activeTab() === 'arrears') {
@@ -337,10 +455,10 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
             </svg>
-            @if (arrearsMode() === 'fixed') {
-              Mode <strong>fixe</strong> · {{ (arrearsFixedAmount() ?? 0) | fcfa }} / mois
+            @if (contributionMode() === 'fixed') {
+              Réglage actuel <strong>fixe</strong>
             } @else {
-              Mode <strong>libre</strong> · montant saisi par mois
+              Réglage actuel <strong>libre</strong>
             }
           </div>
         }
@@ -394,8 +512,34 @@
           </div>
         </div>
 
+        <!-- Avertissement "sans catégorie" : uniquement si des mois fixed
+             ou le mois en cours sont concernés. Les mois free restent payables. -->
+        @if (selectedArrearsMember() && !selectedArrearsMemberHasCategory() && arrearsNeedsCategoryContext()) {
+          <div class="blocker-box">
+            <div class="blocker-box__head">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+              Ce membre n'a pas de catégorie
+            </div>
+            <p class="blocker-box__text">
+              @if (arrearsHasFixed() && arrearsHasFree()) {
+                Les mois en <strong>mode fixe</strong> et le mois en cours ne peuvent pas être payés. Les mois en mode libre restent payables.
+              } @else if (arrearsHasFixed()) {
+                Les mois en <strong>mode fixe</strong> et le mois en cours ne peuvent pas être payés.
+              } @else {
+                Le mois en cours ne peut pas être payé sans catégorie.
+              }
+            </p>
+            <a routerLink="/settings" class="blocker-box__link">
+              Aller dans Paramètres
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </a>
+          </div>
+        }
+
         <!-- Liste des mois dus -->
-        @if (selectedArrearsMember()) {
+        @if (selectedArrearsMember() && arrearsEntries().length > 0) {
           <div class="field-group">
             <div class="arrears-head">
               <label class="field-label">Mois à régler <span class="req">*</span></label>
@@ -410,19 +554,29 @@
 
             <div class="arrears-list">
               @for (entry of arrearsEntries(); track entry.year + '-' + entry.month; let i = $index) {
-                <div class="arrears-row" [class.arrears-row--checked]="entry.checked">
+                <div class="arrears-row"
+                     [class.arrears-row--checked]="entry.checked"
+                     [class.arrears-row--disabled]="entry.mode === 'fixed' && !selectedArrearsMemberHasCategory()">
                   <label class="arrears-check">
-                    <input type="checkbox" [checked]="entry.checked" (change)="toggleArrearsMonth(i)" />
+                    <input type="checkbox"
+                           [checked]="entry.checked"
+                           [disabled]="entry.mode === 'fixed' && !selectedArrearsMemberHasCategory()"
+                           (change)="toggleArrearsMonth(i)" />
                     <span class="arrears-check__box">
                       @if (entry.checked) {
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
                       }
                     </span>
-                    <span class="arrears-month">{{ monthYearLabel(entry) }}</span>
+                    <span class="arrears-month">
+                      {{ monthYearLabel(entry) }}
+                      <span class="mode-tag mode-tag--{{ entry.mode }}">
+                        {{ entry.mode === 'fixed' ? 'fixe' : 'libre' }}
+                      </span>
+                    </span>
                   </label>
 
-                  @if (arrearsMode() === 'fixed') {
-                    <span class="arrears-amount-ro">{{ (arrearsFixedAmount() ?? 0) | fcfa }}</span>
+                  @if (entry.mode === 'fixed') {
+                    <span class="arrears-amount-ro">{{ (entry.expected_amount ?? 0) | fcfa }}</span>
                   } @else {
                     <div class="arrears-amount-wrap">
                       <span class="arrears-amount-currency">XOF</span>
@@ -437,17 +591,59 @@
               }
             </div>
 
-            @if (arrearsMode() === 'free' && arrearsAnyChecked()) {
+            @if (arrearsHasFree()) {
               <p class="arrears-hint">
-                Un montant strictement positif est requis pour chaque mois coché.
+                Un montant strictement positif est requis pour chaque mois <strong>libre</strong> coché.
+              </p>
+            }
+            @if (arrearsHasFixed()) {
+              <p class="arrears-hint">
+                Pour les mois en <strong>mode fixe</strong> : cocher un mois sélectionne aussi les mois plus anciens, décocher décoche les plus récents.
               </p>
             }
           </div>
 
+          <!-- Inclure le mois en cours (mode fixé actif uniquement) -->
+          @if (contributionMode() === 'fixed') {
+            <label class="include-current"
+                   [class.include-current--disabled]="!canIncludeCurrent() && !includeCurrent()"
+                   [class.include-current--checked]="includeCurrent()">
+              <input type="checkbox"
+                     [checked]="includeCurrent()"
+                     [disabled]="!canIncludeCurrent() && !includeCurrent()"
+                     (change)="toggleIncludeCurrent()" />
+              <span class="include-current__box">
+                @if (includeCurrent()) {
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                }
+              </span>
+              <div class="include-current__text">
+                <span class="include-current__title">
+                  Inclure le mois en cours · {{ monthLabel(eligibleMonth()) }} {{ eligibleYear() }}
+                </span>
+                <span class="include-current__hint">
+                  @if (!selectedArrearsMemberHasCategory()) {
+                    Ce membre n'a pas de catégorie.
+                  } @else if (selectedArrearsCurrentStatus() === 'paid') {
+                    Déjà payé pour ce mois.
+                  } @else if (!allFixedChecked()) {
+                    Cochez d'abord tous les mois en mode fixe.
+                  } @else if (selectedArrearsCurrentExpected() !== null) {
+                    + {{ selectedArrearsCurrentExpected() | fcfa }}
+                  }
+                </span>
+              </div>
+            </label>
+          }
+
           <!-- Total -->
           <div class="arrears-total">
             <span class="arrears-total__label">
-              Total · {{ arrearsCheckedCount() }} mois
+              @if (includeCurrent()) {
+                Total · {{ arrearsCheckedCount() }} mois + mois en cours
+              } @else {
+                Total · {{ arrearsCheckedCount() }} mois
+              }
             </span>
             <span class="arrears-total__value">{{ arrearsTotal() | fcfa }}</span>
           </div>
@@ -470,7 +666,7 @@
           </div>
         }
 
-        @if (selectedArrearsMember()) {
+        @if (selectedArrearsMember() && arrearsEntries().length > 0) {
           <button type="button" class="btn-submit btn-submit--green"
                   [disabled]="!canSubmitArrears()"
                   (click)="submitArrears()">
@@ -487,42 +683,42 @@
 
   <!-- ── FORMULAIRE INITIALISATION ────────────────────────── -->
   @if (activeTab() === 'initialize') {
-  <div class="form-card">
-    <form [formGroup]="initForm" (ngSubmit)="submitInit()" novalidate class="form">
+    <div class="form-card">
+      <form [formGroup]="initForm" (ngSubmit)="submitInit()" novalidate class="form">
 
-      <div class="field-group" [class.field-group--error]="isInitInvalid('initial_balance')">
-        <label class="field-label">Solde initial <span class="req">*</span></label>
-        <div class="field-wrap">
-          <span class="field-currency">XOF</span>
-          <input class="field-input field-input--currency" type="number" formControlName="initial_balance" placeholder="0" min="0" />
+        <div class="field-group" [class.field-group--error]="isInitInvalid('initial_balance')">
+          <label class="field-label">Solde initial <span class="req">*</span></label>
+          <div class="field-wrap">
+            <span class="field-currency">XOF</span>
+            <input class="field-input field-input--currency" type="number" formControlName="initial_balance" placeholder="0" min="0" />
+          </div>
+          @if (isInitInvalid('initial_balance')) {
+            <span class="field-error">Solde requis (≥ 0)</span>
+          }
         </div>
-        @if (isInitInvalid('initial_balance')) {
-          <span class="field-error">Solde requis (≥ 0)</span>
-        }
-      </div>
 
-      <div class="warning-box">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        Cette opération initialise le solde de départ de la caisse. Cette opération n'est possible qu'une seule fois. Vérifiez le montant avant de valider.
-      </div>
-
-      @if (errorMessage()) {
-        <div class="alert-error">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          {{ errorMessage() }}
+        <div class="warning-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Cette opération initialise le solde de départ de la caisse. Cette opération n'est possible qu'une seule fois. Vérifiez le montant avant de valider.
         </div>
-      }
 
-      <button type="submit" class="btn-submit btn-submit--green" [disabled]="loading()">
-        @if (loading()) { <span class="spinner"></span> Initialisation… }
-        @else {
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-          Initialiser la caisse
+        @if (errorMessage()) {
+          <div class="alert-error">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            {{ errorMessage() }}
+          </div>
         }
-      </button>
-    </form>
-  </div>
-}
+
+        <button type="submit" class="btn-submit btn-submit--green" [disabled]="loading()">
+          @if (loading()) { <span class="spinner"></span> Initialisation… }
+          @else {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Initialiser la caisse
+          }
+        </button>
+      </form>
+    </div>
+  }
 
 </div>
 

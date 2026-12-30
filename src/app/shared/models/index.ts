@@ -248,6 +248,33 @@ export interface Contribution {
   confirmed_at: string | null;
 }
 
+export type MonthMemberStatus = 'paid' | 'pending' | 'unpaid';
+
+export interface MonthMember {
+  member_id: string;
+  full_name: string;
+  phone_number: string;
+  category_id: string | null;
+  category_name: string | null;
+  expected_amount: number | null;
+  paid_amount: number | null;
+  status: MonthMemberStatus;
+  paid_late: boolean;
+  confirmed_at: string | null;
+}
+
+export interface MonthDetail {
+  month: number;
+  year: number;
+  mode: ContributionMode;
+  is_current: boolean;
+  members: MonthMember[];
+  paid_count: number;
+  total_count: number;
+  collected: number;
+  expected: number | null;
+}
+
 export interface DeclareContributionResponse {
   contribution_id: string;
   status: string;
@@ -395,11 +422,52 @@ export interface FamilyContributionRequest {
   contribution_year?: number;
 }
 
+// ─── CATÉGORIES DE COTISATION ─────────────────────────────────────────────────
+
+export interface CategoryMember {
+  member_id: string;
+  full_name: string;
+  phone_number: string;
+}
+
+export interface ContributionCategory {
+  id: string;
+  name: string;
+  amount: number;
+  members: CategoryMember[];
+}
+
+export interface CreateCategoryRequest {
+  name: string;
+  amount: number;
+}
+
+export interface UpdateCategoryRequest {
+  name?: string;
+  amount?: number;
+}
+
+export interface UpdateCategoryMembersRequest {
+  member_ids: string[];
+}
+
+export interface UnclassifiedMember {
+  member_id: string;
+  full_name: string;
+  phone_number: string;
+}
+
+export interface UnclassifiedResponse {
+  members: UnclassifiedMember[];
+}
+
 // ─── ARRIÉRÉS ─────────────────────────────────────────────────────────────────
 
 export interface ArrearsMonth {
   month: number;
   year: number;
+  mode: ContributionMode;
+  expected_amount?: number | null;
 }
 
 export interface ArrearsMember {

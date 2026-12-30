@@ -11,6 +11,7 @@ import {ToastService} from "../../../core/services/toast.service";
 import {
   Member, Project, Family, FamilyContributionResponse, TreasuryBalance,
   ArrearsMember, ArrearsResponse, ContributionMode, PayArrearsMonth,
+  MonthDetail, MonthMember,
 } from "../../../shared/models";
 import {catchError, of} from "rxjs";
 
@@ -19,8 +20,10 @@ type ActionTab = 'deposit' | 'expense' | 'initialize' | 'arrears';
 interface ArrearsEntry {
   month: number;
   year: number;
+  mode: ContributionMode;
   checked: boolean;
   amount: number | null;
+  expected_amount: number | null;
 }
 
 interface EligibleFamilyEntry {
@@ -33,6 +36,24 @@ interface EligibleResponse {
   year: number;
   member_ids: string[];
   families: EligibleFamilyEntry[];
+}
+
+interface AssociationSettings {
+  contribution_mode: ContributionMode;
+  updated_at: string | null;
+  updated_by_name: string | null;
+}
+
+interface FamilyMemberBreakdown {
+  member_id: string;
+  full_name: string;
+  expected_amount: number;
+}
+
+interface FamilyBlocker {
+  member_id: string;
+  full_name: string;
+  reason: 'no-category' | 'arrears';
 }
 
 @Component({
@@ -49,9 +70,6 @@ export class TreasurerActionsComponent implements OnInit {
   private route  = inject(ActivatedRoute);
   private router = inject(Router);
 
-  // Tant que le solde n'est pas chargé, aucun onglet n'est actif : évite
-  // d'exposer brièvement le formulaire de dépôt si la caisse n'est pas
-  // encore initialisée.
   activeTab       = signal<ActionTab | null>(null);
   loading         = signal(false);
   errorMessage    = signal('');
@@ -59,6 +77,13 @@ export class TreasurerActionsComponent implements OnInit {
   projects        = signal<Project[]>([]);
   balanceLoaded      = signal(false);
   balanceInitialized = signal(false);
+
+  // ── Mode de cotisation (chargé une fois) ─────────────────────
+  contributionMode = signal<ContributionMode>('free');
+
+  // ── Détail du mois en cours (mode fixe) ──────────────────────
+  monthDetail = signal<MonthDetail | null>(null);
+  monthDetailLoaded = signal(false);
 
   // ── Sous-onglets cotisation : individuelle / famille ─────────
   depositTab = signal<'individual' | 'family'>('individual');
@@ -75,13 +100,11 @@ export class TreasurerActionsComponent implements OnInit {
   eligibleMemberIds   = signal<string[]>([]);
   eligibleFamiliesInfo = signal<EligibleFamilyEntry[]>([]);
 
-  // Membres éligibles pour ce mois (intersection members ∩ member_ids).
   eligibleMembers = computed(() => {
     const ids = new Set(this.eligibleMemberIds());
     return this.members().filter(m => ids.has(m.id));
   });
 
-  // Familles ayant au moins un membre éligible, enrichies de remaining_count.
   eligibleFamilies = computed<(Family & { remaining_count: number })[]>(() => {
     const byId = new Map(this.families().map(f => [f.id, f]));
     return this.eligibleFamiliesInfo()
@@ -93,19 +116,63 @@ export class TreasurerActionsComponent implements OnInit {
       .filter((f): f is Family & { remaining_count: number } => f !== null);
   });
 
-  // remaining_count de la famille actuellement sélectionnée (pour l'aperçu).
   selectedFamilyRemaining = computed<number>(() => {
     const sel = this.selectedFamily();
     if (!sel) return 0;
     return this.eligibleFamiliesInfo().find(e => e.id === sel.id)?.remaining_count ?? 0;
   });
 
-  // ── État des dropdowns custom ────────────────────────────────
   openDropdown = signal<string | null>(null);
 
   // Valeurs sélectionnées (affichage)
   selectedMember  = signal<Member | null>(null);
   selectedProject = signal<Project | null>(null);
+
+  // ── Infos membre pour dépôt individuel en mode fixe ──────────
+  // Récupérées depuis monthDetail une fois qu'un membre est sélectionné.
+  selectedMemberInfo = computed<MonthMember | null>(() => {
+    const sel = this.selectedMember();
+    const md = this.monthDetail();
+    if (!sel || !md) return null;
+    return md.members.find(m => m.member_id === sel.id) ?? null;
+  });
+
+  selectedMemberHasCategory = computed<boolean>(() => {
+    if (this.contributionMode() !== 'fixed') return true;
+    return (this.selectedMemberInfo()?.category_id ?? null) !== null;
+  });
+
+  // Seuls les arriérés en mode "fixed" bloquent une cotisation courante.
+  selectedMemberHasFixedArrears = computed<boolean>(() => {
+    const sel = this.selectedMember();
+    if (!sel) return false;
+    const a = this.arrearsMembers().find(x => x.member_id === sel.id);
+    if (!a) return false;
+    return a.months_due.some(m => m.mode === 'fixed');
+  });
+
+  selectedMemberExpectedAmount = computed<number | null>(() =>
+    this.selectedMemberInfo()?.expected_amount ?? null
+  );
+
+  // Peut soumettre le dépôt individuel :
+  // - mode libre : montant > 0 saisi
+  // - mode fixe : membre sélectionné, a catégorie, pas d'arriérés, et expected_amount > 0
+  canSubmitDeposit = computed<boolean>(() => {
+    if (this.loading()) return false;
+    if (!this.selectedMember()) return false;
+    if (this.contributionMode() === 'fixed') {
+      // En mode fixe : catégorie requise, pas d'arriérés fixed, montant attendu.
+      if (!this.selectedMemberHasCategory()) return false;
+      if (this.selectedMemberHasFixedArrears()) return false;
+      const amt = this.selectedMemberExpectedAmount();
+      return amt !== null && amt > 0;
+    }
+    // Mode libre : comportement d'avant le lot — on exige uniquement un
+    // montant saisi strictement positif.
+    const amtCtrl = this.depositForm.get('amount');
+    return !!amtCtrl?.valid;
+  });
 
   depositForm = this.fb.nonNullable.group({
     member_id:          ['', Validators.required],
@@ -131,43 +198,167 @@ export class TreasurerActionsComponent implements OnInit {
   // ── Arriérés ─────────────────────────────────────────────────
   arrearsLoaded       = signal(false);
   arrearsError        = signal(false);
-  arrearsMode         = signal<ContributionMode>('free');
-  arrearsFixedAmount  = signal<number | null>(null);
   arrearsMembers      = signal<ArrearsMember[]>([]);
   selectedArrearsMember = signal<ArrearsMember | null>(null);
   arrearsEntries      = signal<ArrearsEntry[]>([]);
-
-  arrearsAllChecked = computed(() => {
-    const e = this.arrearsEntries();
-    return e.length > 0 && e.every(x => x.checked);
-  });
-
-  arrearsAnyChecked = computed(() => this.arrearsEntries().some(e => e.checked));
+  includeCurrent      = signal(false);
 
   arrearsCheckedCount = computed(() => this.arrearsEntries().filter(e => e.checked).length);
 
-  arrearsTotal = computed<number>(() => {
-    const entries = this.arrearsEntries();
-    if (this.arrearsMode() === 'fixed') {
-      const unit = this.arrearsFixedAmount() ?? 0;
-      return this.arrearsCheckedCount() * unit;
-    }
-    return entries
-      .filter(e => e.checked)
-      .reduce((s, e) => s + (e.amount && e.amount > 0 ? e.amount : 0), 0);
+  arrearsFixedEntries = computed(() => this.arrearsEntries().filter(e => e.mode === 'fixed'));
+  arrearsFreeEntries  = computed(() => this.arrearsEntries().filter(e => e.mode === 'free'));
+
+  arrearsHasFree  = computed(() => this.arrearsFreeEntries().length > 0);
+  arrearsHasFixed = computed(() => this.arrearsFixedEntries().length > 0);
+
+  // Vrai si tous les mois en mode "fixed" sont cochés (vacuously vrai si aucun).
+  allFixedChecked = computed<boolean>(() =>
+    this.arrearsFixedEntries().every(e => e.checked)
+  );
+
+  arrearsAnyChecked = computed(() => this.arrearsEntries().some(e => e.checked));
+
+  // Membre sélectionné a-t-il une catégorie (nécessaire pour mois "fixed" et
+  // mois en cours).
+  selectedArrearsMemberHasCategory = computed<boolean>(() => {
+    const sel = this.selectedArrearsMember();
+    const md = this.monthDetail();
+    if (!sel) return true;
+    if (!md) return true;  // on ne sait pas encore, on n'empêche pas l'UI
+    const info = md.members.find(m => m.member_id === sel.member_id);
+    return info ? info.category_id !== null : true;
   });
 
-  // Peut soumettre : au moins un mois coché ET, en mode libre, chaque mois
-  // coché a un montant strictement positif.
+  // Statut du mois en cours pour le membre sélectionné.
+  selectedArrearsCurrentStatus = computed<'paid' | 'pending' | 'unpaid' | 'unknown'>(() => {
+    const sel = this.selectedArrearsMember();
+    const md = this.monthDetail();
+    if (!sel || !md) return 'unknown';
+    return md.members.find(m => m.member_id === sel.member_id)?.status ?? 'unknown';
+  });
+
+  // Montant attendu du mois en cours pour le membre sélectionné.
+  selectedArrearsCurrentExpected = computed<number | null>(() => {
+    const sel = this.selectedArrearsMember();
+    const md = this.monthDetail();
+    if (!sel || !md) return null;
+    return md.members.find(m => m.member_id === sel.member_id)?.expected_amount ?? null;
+  });
+
+  // "Inclure le mois en cours" exige :
+  // - le réglage est en mode fixed (sinon le mois en cours est libre),
+  // - tous les mois FIXED (pas les free) sont cochés,
+  // - le mois en cours n'est pas déjà payé,
+  // - le membre a une catégorie (nécessaire pour le mois en cours fixe).
+  canIncludeCurrent = computed<boolean>(() => {
+    if (this.contributionMode() !== 'fixed') return false;
+    if (!this.selectedArrearsMember()) return false;
+    if (!this.selectedArrearsMemberHasCategory()) return false;
+    if (!this.allFixedChecked()) return false;
+    const s = this.selectedArrearsCurrentStatus();
+    return s === 'pending' || s === 'unpaid';
+  });
+
+  // Y a-t-il un mois "fixed" ou un mois courant à payer : utilisé pour
+  // décider d'afficher l'avertissement "sans catégorie".
+  arrearsNeedsCategoryContext = computed<boolean>(() => {
+    if (this.arrearsHasFixed()) return true;
+    // Mois en cours payable si mode fixed et statut pending/unpaid
+    if (this.contributionMode() === 'fixed') {
+      const s = this.selectedArrearsCurrentStatus();
+      return s === 'pending' || s === 'unpaid';
+    }
+    return false;
+  });
+
+  arrearsTotal = computed<number>(() => {
+    const entries = this.arrearsEntries();
+    const fixedSum = entries
+      .filter(e => e.checked && e.mode === 'fixed')
+      .reduce((s, e) => s + (e.expected_amount ?? 0), 0);
+    const freeSum = entries
+      .filter(e => e.checked && e.mode === 'free')
+      .reduce((s, e) => s + (e.amount && e.amount > 0 ? e.amount : 0), 0);
+    const cur = this.includeCurrent() ? (this.selectedArrearsCurrentExpected() ?? 0) : 0;
+    return fixedSum + freeSum + cur;
+  });
+
   canSubmitArrears = computed<boolean>(() => {
     if (this.loading()) return false;
     if (!this.selectedArrearsMember()) return false;
-    const checked = this.arrearsEntries().filter(e => e.checked);
+
+    const entries = this.arrearsEntries();
+    const checked = entries.filter(e => e.checked);
+    // `months` ne peut pas être vide : il faut au moins un mois coché.
     if (checked.length === 0) return false;
-    if (this.arrearsMode() === 'free') {
-      return checked.every(e => e.amount !== null && e.amount > 0);
-    }
+
+    // Chaque mois free coché doit avoir un montant strictement positif.
+    const freeOk = checked
+      .filter(e => e.mode === 'free')
+      .every(e => e.amount !== null && e.amount > 0);
+    if (!freeOk) return false;
+
+    // Si un mois fixed est coché ou que le mois en cours est inclus,
+    // le membre doit avoir une catégorie.
+    const needsCategory = checked.some(e => e.mode === 'fixed') || this.includeCurrent();
+    if (needsCategory && !this.selectedArrearsMemberHasCategory()) return false;
+
     return true;
+  });
+
+  // ── Famille (mode fixe) : membres éligibles et bloquants ─────
+  // Membres du groupe famille à cotiser ce mois (status != paid et catégorie ok).
+  selectedFamilyPendingBreakdown = computed<FamilyMemberBreakdown[]>(() => {
+    const fam = this.selectedFamily();
+    const md = this.monthDetail();
+    if (!fam || !md) return [];
+    const famIds = new Set(fam.members.map(m => m.member_id));
+    return md.members
+      .filter(x => famIds.has(x.member_id))
+      .filter(x => x.status !== 'paid')
+      .filter(x => x.category_id !== null && x.expected_amount !== null && x.expected_amount > 0)
+      .map(x => ({
+        member_id: x.member_id,
+        full_name: x.full_name,
+        expected_amount: x.expected_amount!,
+      }));
+  });
+
+  selectedFamilyFixedTotal = computed<number>(() =>
+    this.selectedFamilyPendingBreakdown().reduce((s, x) => s + x.expected_amount, 0)
+  );
+
+  // Membres bloquants : sans catégorie, ou avec des arriérés en mode "fixed"
+  // (les arriérés "free" n'empêchent pas la cotisation familiale).
+  selectedFamilyBlockers = computed<FamilyBlocker[]>(() => {
+    const fam = this.selectedFamily();
+    const md = this.monthDetail();
+    if (!fam) return [];
+    const arrearsByMember = new Map<string, ArrearsMember>();
+    this.arrearsMembers().forEach(a => arrearsByMember.set(a.member_id, a));
+    const blockers: FamilyBlocker[] = [];
+    for (const m of fam.members) {
+      const info = md?.members.find(x => x.member_id === m.member_id);
+      if (info && info.category_id === null) {
+        blockers.push({ member_id: m.member_id, full_name: m.full_name, reason: 'no-category' });
+        continue;
+      }
+      const ar = arrearsByMember.get(m.member_id);
+      if (ar && ar.months_due.some(x => x.mode === 'fixed')) {
+        blockers.push({ member_id: m.member_id, full_name: m.full_name, reason: 'arrears' });
+      }
+    }
+    return blockers;
+  });
+
+  canSubmitFamily = computed<boolean>(() => {
+    if (this.loading()) return false;
+    if (!this.selectedFamily()) return false;
+    if (this.contributionMode() === 'fixed') {
+      return this.selectedFamilyBlockers().length === 0 && this.selectedFamilyPendingBreakdown().length > 0;
+    }
+    const amtCtrl = this.familyForm.get('total_amount');
+    return !!amtCtrl?.valid;
   });
 
   private monthLabels = [
@@ -183,17 +374,17 @@ export class TreasurerActionsComponent implements OnInit {
     return this.monthLabels[v - 1] ?? '';
   }
 
+  monthYearLabel(m: { month: number; year: number }): string {
+    return `${this.monthLabel(m.month)} ${m.year}`;
+  }
+
   ngOnInit() {
     const action = this.route.snapshot.queryParamMap.get('action');
 
-    // L'onglet actif n'est fixé qu'après vérification du solde : si la caisse
-    // n'est pas initialisée, les query params `deposit` et `expense` sont
-    // ignorés pour garantir que les formulaires correspondants restent
-    // inaccessibles.
     this.api.get<TreasuryBalance>('/treasury/balance')
       .pipe(catchError(() => of(null as TreasuryBalance | null)))
       .subscribe(balance => {
-        if (!balance) return; // Erreur : ne rien afficher.
+        if (!balance) return;
         this.balanceLoaded.set(true);
         const initialized = !!balance.initialized_at;
         this.balanceInitialized.set(initialized);
@@ -203,7 +394,6 @@ export class TreasurerActionsComponent implements OnInit {
           return;
         }
 
-        // Caisse initialisée : respecte le query param.
         if (action === 'expense') {
           this.activeTab.set('expense');
         } else if (action === 'arrears') {
@@ -225,11 +415,29 @@ export class TreasurerActionsComponent implements OnInit {
       .pipe(catchError(() => of([] as Family[])))
       .subscribe(f => this.families.set(f));
 
+    this.api.get<AssociationSettings>('/contributions/settings')
+      .pipe(catchError(() => of(null as AssociationSettings | null)))
+      .subscribe(s => {
+        if (s) this.contributionMode.set(s.contribution_mode);
+      });
+
     this.loadEligible();
     this.loadArrears();
+    this.loadMonthDetail();
   }
 
-  // ── Arriérés : chargement ────────────────────────────────────
+  private loadMonthDetail() {
+    this.monthDetailLoaded.set(false);
+    const y = this.eligibleYear();
+    const m = this.eligibleMonth();
+    this.api.get<MonthDetail>(`/contributions/months/${y}/${m}`)
+      .pipe(catchError(() => of<MonthDetail | null>(null)))
+      .subscribe(md => {
+        this.monthDetail.set(md);
+        this.monthDetailLoaded.set(true);
+      });
+  }
+
   loadArrears() {
     this.arrearsError.set(false);
     this.arrearsLoaded.set(false);
@@ -241,8 +449,6 @@ export class TreasurerActionsComponent implements OnInit {
           this.arrearsMembers.set([]);
           return;
         }
-        this.arrearsMode.set(res.contribution_mode);
-        this.arrearsFixedAmount.set(res.fixed_amount);
         this.arrearsMembers.set(res.members ?? []);
         // Si le membre sélectionné n'est plus dans la liste ou n'a plus
         // d'arriérés, on nettoie la sélection.
@@ -262,13 +468,29 @@ export class TreasurerActionsComponent implements OnInit {
   private resetArrearsSelection() {
     this.selectedArrearsMember.set(null);
     this.arrearsEntries.set([]);
+    this.includeCurrent.set(false);
   }
 
   private setArrearsMember(m: ArrearsMember) {
     this.selectedArrearsMember.set(m);
-    // Changer de membre réinitialise toujours les cases et les montants.
+    this.includeCurrent.set(false);
+
+    // Tri : du plus ancien au plus récent. Le tri par date est utile dans les
+    // deux modes pour un affichage lisible ; la règle "sans trou" ne s'applique
+    // qu'au sous-ensemble "fixed".
+    const sorted = [...m.months_due].sort(
+      (a, b) => a.year !== b.year ? a.year - b.year : a.month - b.month
+    );
+
     this.arrearsEntries.set(
-      m.months_due.map(x => ({ month: x.month, year: x.year, checked: false, amount: null }))
+      sorted.map(x => ({
+        month: x.month,
+        year: x.year,
+        mode: x.mode,
+        checked: false,
+        amount: null,
+        expected_amount: x.expected_amount ?? null,
+      }))
     );
   }
 
@@ -279,16 +501,74 @@ export class TreasurerActionsComponent implements OnInit {
     this.openDropdown.set(null);
   }
 
+  // La règle "sans trou, du plus ancien" ne s'applique qu'aux mois FIXED :
+  // - cocher un mois fixed coche aussi tous les mois fixed plus anciens ;
+  // - décocher un mois fixed décoche aussi tous les mois fixed plus récents.
+  // Les mois FREE se cochent et décochent librement.
   toggleArrearsMonth(index: number) {
-    this.arrearsEntries.update(entries =>
-      entries.map((e, i) => i === index ? { ...e, checked: !e.checked } : e)
+    const entries = this.arrearsEntries();
+    const target = entries[index];
+    if (!target) return;
+
+    if (target.mode === 'free') {
+      this.arrearsEntries.set(
+        entries.map((e, i) => i === index ? { ...e, checked: !e.checked } : e)
+      );
+      return;
+    }
+
+    // target.mode === 'fixed' — la règle s'applique sur le sous-ensemble fixed,
+    // trié oldest-first (déjà le cas car on trie à l'insertion dans
+    // setArrearsMember).
+    const willCheck = !target.checked;
+    // Indices globaux des mois fixed, dans leur ordre (oldest-first).
+    const fixedIdx = entries
+      .map((e, i) => ({ e, i }))
+      .filter(x => x.e.mode === 'fixed')
+      .map(x => x.i);
+    const targetFixedPos = fixedIdx.indexOf(index);
+    if (targetFixedPos < 0) return;
+
+    const checkedAtFixed = new Map<number, boolean>();
+    fixedIdx.forEach((gi, fp) => {
+      if (willCheck) {
+        // Coche fp ∈ [0..targetFixedPos].
+        if (fp <= targetFixedPos) checkedAtFixed.set(gi, true);
+        else checkedAtFixed.set(gi, entries[gi].checked);
+      } else {
+        // Décoche fp ∈ [targetFixedPos..end].
+        if (fp >= targetFixedPos) checkedAtFixed.set(gi, false);
+        else checkedAtFixed.set(gi, entries[gi].checked);
+      }
+    });
+
+    this.arrearsEntries.set(
+      entries.map((e, i) => {
+        if (e.mode === 'fixed') return { ...e, checked: checkedAtFixed.get(i) ?? e.checked };
+        return e;
+      })
     );
+
+    // Si tous les mois fixed ne sont plus cochés, "inclure le mois en cours"
+    // n'est plus permis.
+    if (!this.allFixedChecked()) this.includeCurrent.set(false);
   }
 
+  // "Tout sélectionner" coche tous les mois fixed ET free. Les contraintes
+  // de validation (montant free > 0, catégorie pour fixed) seront vérifiées
+  // à la soumission.
   toggleArrearsAll() {
-    const next = !this.arrearsAllChecked();
+    const next = !(this.arrearsEntries().every(e => e.checked) && this.arrearsEntries().length > 0);
     this.arrearsEntries.update(entries => entries.map(e => ({ ...e, checked: next })));
+    if (!next) this.includeCurrent.set(false);
   }
+
+  // Vrai si TOUS les mois (fixed + free) sont cochés : utilisé par le libellé
+  // du bouton "Tout sélectionner / Tout désélectionner".
+  arrearsAllChecked = computed<boolean>(() => {
+    const e = this.arrearsEntries();
+    return e.length > 0 && e.every(x => x.checked);
+  });
 
   onArrearsAmountInput(index: number, event: Event) {
     const value = (event.target as HTMLInputElement).valueAsNumber;
@@ -298,8 +578,9 @@ export class TreasurerActionsComponent implements OnInit {
     );
   }
 
-  monthYearLabel(m: { month: number; year: number }): string {
-    return `${this.monthLabel(m.month)} ${m.year}`;
+  toggleIncludeCurrent() {
+    if (!this.canIncludeCurrent() && !this.includeCurrent()) return;
+    this.includeCurrent.update(v => !v);
   }
 
   submitArrears() {
@@ -310,15 +591,22 @@ export class TreasurerActionsComponent implements OnInit {
     this.loading.set(true);
     this.errorMessage.set('');
 
-    const checked = this.arrearsEntries().filter(e => e.checked);
-    const months: PayArrearsMonth[] = checked.map(e => {
-      if (this.arrearsMode() === 'free') {
-        return { month: e.month, year: e.year, amount: e.amount! };
-      }
-      return { month: e.month, year: e.year };
-    });
+    // Payload par mois selon son propre mode :
+    // - fixed : { month, year }
+    // - free  : { month, year, amount }
+    const months: PayArrearsMonth[] = this.arrearsEntries()
+      .filter(e => e.checked)
+      .map(e => e.mode === 'free'
+        ? { month: e.month, year: e.year, amount: e.amount! }
+        : { month: e.month, year: e.year }
+      );
 
-    this.api.post('/treasury/arrears', { member_id: member.member_id, months }).subscribe({
+    const body: Record<string, unknown> = { member_id: member.member_id, months };
+    if (this.contributionMode() === 'fixed') {
+      body['include_current'] = this.includeCurrent();
+    }
+
+    this.api.post('/treasury/arrears', body).subscribe({
       next: () => {
         this.toast.success('Arriérés enregistrés avec succès !');
         this.loading.set(false);
@@ -327,8 +615,6 @@ export class TreasurerActionsComponent implements OnInit {
       error: (err) => {
         this.errorMessage.set(err?.error?.message ?? 'Une erreur est survenue.');
         this.loading.set(false);
-        // En cas d'erreur serveur, on rafraîchit la liste (les arriérés
-        // peuvent avoir évolué) et on repart d'une sélection propre.
         this.resetArrearsSelection();
         this.loadArrears();
       },
@@ -352,10 +638,12 @@ export class TreasurerActionsComponent implements OnInit {
         this.eligibleMemberIds.set(res.member_ids ?? []);
         this.eligibleFamiliesInfo.set(res.families ?? []);
         this.eligibleLoaded.set(true);
+        // Recharger le détail du mois quand la période est confirmée
+        // par le serveur.
+        this.loadMonthDetail();
       });
   }
 
-  // ── Gestion dropdowns ────────────────────────────────────────
   toggleDropdown(name: string, e: Event) {
     e.stopPropagation();
     this.openDropdown.set(this.openDropdown() === name ? null : name);
@@ -366,6 +654,12 @@ export class TreasurerActionsComponent implements OnInit {
     this.selectedMember.set(m);
     this.depositForm.patchValue({ member_id: m.id });
     this.openDropdown.set(null);
+    this.errorMessage.set('');
+    // En mode fixe, préremplit le montant attendu (lecture seule).
+    if (this.contributionMode() === 'fixed') {
+      const info = this.monthDetail()?.members.find(x => x.member_id === m.id);
+      this.depositForm.patchValue({ amount: info?.expected_amount ?? null });
+    }
   }
 
   selectProject(p: Project | null, e: Event) {
@@ -380,6 +674,7 @@ export class TreasurerActionsComponent implements OnInit {
     this.selectedFamily.set(f);
     this.familyForm.patchValue({ family_id: f.id });
     this.openDropdown.set(null);
+    this.errorMessage.set('');
   }
 
   switchDepositTab(tab: 'individual' | 'family') {
@@ -390,7 +685,6 @@ export class TreasurerActionsComponent implements OnInit {
   @HostListener('document:click')
   closeAllDropdowns() { this.openDropdown.set(null); }
 
-  // ── Helpers ──────────────────────────────────────────────────
   isDepositInvalid(field: string): boolean {
     const ctrl = this.depositForm.get(field);
     return !!(ctrl?.invalid && ctrl?.touched);
@@ -412,13 +706,23 @@ export class TreasurerActionsComponent implements OnInit {
   }
 
   submitFamilyDeposit() {
-    if (this.familyForm.invalid) { this.familyForm.markAllAsTouched(); return; }
+    if (!this.canSubmitFamily()) return;
+
+    const familyId = this.selectedFamily()?.id;
+    if (!familyId) return;
+
     this.loading.set(true);
     this.errorMessage.set('');
-    const { family_id, total_amount } = this.familyForm.getRawValue();
-    const body = { family_id, total_amount };
 
-    this.api.post<FamilyContributionResponse>(`/families/${family_id}/contribution`, body).subscribe({
+    // Mode fixe : corps = { family_id } (sans total_amount).
+    // Mode libre : corps = { family_id, total_amount }.
+    const body: Record<string, unknown> = { family_id: familyId };
+    if (this.contributionMode() === 'free') {
+      if (this.familyForm.invalid) { this.familyForm.markAllAsTouched(); this.loading.set(false); return; }
+      body['total_amount'] = this.familyForm.getRawValue().total_amount;
+    }
+
+    this.api.post<FamilyContributionResponse>(`/families/${familyId}/contribution`, body).subscribe({
       next: (res) => {
         this.toast.success(res.message ?? 'Cotisation familiale enregistrée !');
         this.loading.set(false);
@@ -431,18 +735,32 @@ export class TreasurerActionsComponent implements OnInit {
           this.selectedFamily.set(null);
           this.familyForm.patchValue({ family_id: '' });
           this.loadEligible();
+          this.loadMonthDetail();
         }
       },
     });
   }
 
   submitDeposit() {
-    if (this.depositForm.invalid) { this.depositForm.markAllAsTouched(); return; }
+    if (!this.canSubmitDeposit()) return;
+
     this.loading.set(true);
     this.errorMessage.set('');
-    const { member_id, amount, description } = this.depositForm.getRawValue();
+
+    const member_id = this.selectedMember()?.id;
+    if (!member_id) { this.loading.set(false); return; }
+
+    let amount: number;
+    if (this.contributionMode() === 'fixed') {
+      amount = this.selectedMemberExpectedAmount()!;
+    } else {
+      if (this.depositForm.invalid) { this.depositForm.markAllAsTouched(); this.loading.set(false); return; }
+      amount = this.depositForm.getRawValue().amount!;
+    }
+
+    const description = this.depositForm.getRawValue().description.trim();
     const body: Record<string, unknown> = { member_id, amount };
-    if (description.trim()) body['description'] = description.trim();
+    if (description) body['description'] = description;
 
     this.api.post('/treasury/deposit', body).subscribe({
       next: () => {
@@ -455,8 +773,9 @@ export class TreasurerActionsComponent implements OnInit {
         this.loading.set(false);
         if (err?.status === 409) {
           this.selectedMember.set(null);
-          this.depositForm.patchValue({ member_id: '' });
+          this.depositForm.patchValue({ member_id: '', amount: null });
           this.loadEligible();
+          this.loadMonthDetail();
         }
       },
     });
@@ -508,5 +827,10 @@ export class TreasurerActionsComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  goToArrearsTab() {
+    this.activeTab.set('arrears');
+    this.errorMessage.set('');
   }
 }
