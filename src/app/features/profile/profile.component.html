@@ -41,6 +41,9 @@
 
   <div class="profile-content">
 
+  <!-- ── Notifications push (entre en-tête et onglets) ────── -->
+  <app-push-card />
+
   <!-- ── Onglets ────────────────────────────────────────────── -->
   <div class="tabs">
     <button class="tab" [class.tab--active]="activeTab() === 'profile'" (click)="activeTab.set('profile')">

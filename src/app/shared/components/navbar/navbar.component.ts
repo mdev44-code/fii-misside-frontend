@@ -82,14 +82,22 @@ export class NavbarComponent implements OnInit {
 
     if (willOpen) {
       this.loadNotifications();
-      // Marquer tout comme lu et réinitialiser le badge
-      if (this.unreadCount() > 0) {
-        this.api.patch('/notifications/read-all', {}).subscribe({
-          next: () => this.unreadCount.set(0),
-          error: () => {},
-        });
-      }
     }
+  }
+
+  hasUnread(): boolean {
+    return this.notifications().some(n => !n.is_read);
+  }
+
+  markAllAsRead() {
+    if (!this.hasUnread()) return;
+    this.api.patch('/notifications/read-all', {}).subscribe({
+      next: () => {
+        this.notifications.update(list => list.map(n => ({ ...n, is_read: true })));
+        this.unreadCount.set(0);
+      },
+      error: () => {},
+    });
   }
 
   markAsRead(notif: BroadcastNotification, event: Event) {
@@ -101,6 +109,7 @@ export class NavbarComponent implements OnInit {
         this.notifications.update(list =>
           list.map(n => n.id === notif.id ? { ...n, is_read: true } : n)
         );
+        this.unreadCount.update(c => Math.max(0, c - 1));
       },
       error: () => {},
     });
@@ -123,11 +132,23 @@ export class NavbarComponent implements OnInit {
 
   notifIcon(type: string): string {
     const icons: Record<string, string> = {
-      contribution_reminder:  'reminder',
-      contribution_received:  'received',
+      // Cotisation entrante
+      contribution_received:  'contribution',
+      contribution_declared:  'contribution',
+      // Dépense
       expense_recorded:       'expense',
+      expense_created:        'expense',
+      // Rappel mensuel
+      contribution_reminder:  'reminder',
+      monthly_reminder:       'reminder',
+      // Projet
       new_project:            'project',
+      project_created:        'project',
+      project_updated:        'project',
+      // Nouveau membre
       member_joined:          'member',
+      new_member:             'member',
+      // Général
       general:                'general',
     };
     return icons[type] ?? 'general';

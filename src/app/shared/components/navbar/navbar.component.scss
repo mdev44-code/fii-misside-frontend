@@ -172,6 +172,34 @@ $red:     #c62828;
   margin: 2px 0 0;
 }
 
+// Bouton "Tout marquer comme lu" (pleine largeur, contour)
+.notif-panel__read-all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: calc(100% - 2.25rem);
+  min-height: 44px;
+  margin: 0.75rem 1.125rem 0.25rem;
+  padding: 0 1rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: $green;
+  background: transparent;
+  border: 1.5px solid rgba(35, 112, 68, 0.3);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+
+  svg { flex-shrink: 0; }
+
+  &:hover {
+    background: rgba(35, 112, 68, 0.06);
+    border-color: $green;
+  }
+}
+
 .notif-panel__close {
   width: 28px;
   height: 28px;
@@ -248,24 +276,24 @@ $red:     #c62828;
   }
 }
 
-// Icône colorée selon le type
+// Icône colorée selon le type (pastille carrée arrondie 40px)
 .notif-item__icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   margin-top: 1px;
 
-  // Couleurs par type
-  &[data-type="reminder"]  { background: rgba(245, 158, 11, 0.12); color: #d97706; }
-  &[data-type="received"]  { background: rgba(35, 112, 68, 0.12);  color: $green; }
-  &[data-type="expense"]   { background: rgba(220, 38, 38, 0.10);  color: #dc2626; }
-  &[data-type="project"]   { background: rgba(59, 130, 246, 0.10); color: #3b82f6; }
-  &[data-type="member"]    { background: rgba(139, 92, 246, 0.10); color: #8b5cf6; }
-  &[data-type="general"]   { background: rgba(35, 112, 68, 0.08);  color: $dim; }
+  // Couleurs par type (palette brand uniquement — aucun bleu)
+  &[data-type="contribution"] { background: rgba(35, 112, 68, 0.12);  color: $green; }
+  &[data-type="expense"]      { background: rgba(163, 79, 39, 0.12);  color: #a34f27; }
+  &[data-type="reminder"]     { background: rgba(138, 101, 8, 0.14);  color: #8a6508; }
+  &[data-type="project"]      { background: rgba(35, 112, 68, 0.12);  color: $green; }
+  &[data-type="member"]       { background: rgba(35, 112, 68, 0.12);  color: $green; }
+  &[data-type="general"]      { background: rgba(35, 112, 68, 0.12);  color: $green; }
 }
 
 // Texte
@@ -313,9 +341,9 @@ $red:     #c62828;
 }
 
 .notif-skel__icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   background: rgba(35, 112, 68, 0.08);
   flex-shrink: 0;
   animation: shimmer 1.4s ease-in-out infinite;

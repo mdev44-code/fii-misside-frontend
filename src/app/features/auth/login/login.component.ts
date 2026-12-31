@@ -34,6 +34,7 @@ export class LoginComponent implements OnInit {
   loading      = signal(false);
   showPassword = signal(false);
   errorMessage = signal('');
+  errorTone    = signal<'red' | 'amber'>('red');
 
   form = this.fb.nonNullable.group({
     identifier: ['', [Validators.required, identifierValidator]],
@@ -77,9 +78,19 @@ export class LoginComponent implements OnInit {
         this.router.navigate(['/']);
       },
       error: (err) => {
-        this.errorMessage.set(
-          err?.error?.message ?? err?.error?.detail ?? 'Identifiant ou mot de passe incorrect.'
-        );
+        const status = err?.status ?? 0;
+        if (status === 0) {
+          this.errorTone.set('amber');
+          this.errorMessage.set('Serveur injoignable. Vérifiez votre connexion internet et réessayez.');
+        } else if (status >= 500) {
+          this.errorTone.set('amber');
+          this.errorMessage.set('Le serveur rencontre un problème. Réessayez dans un instant.');
+        } else {
+          this.errorTone.set('red');
+          this.errorMessage.set(
+            err?.error?.message ?? err?.error?.detail ?? 'Identifiant ou mot de passe incorrect.'
+          );
+        }
         this.loading.set(false);
       },
     });

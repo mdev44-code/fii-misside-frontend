@@ -8,6 +8,9 @@
     <p class="greeting__date">{{ today }}</p>
   </div>
 
+  <!-- ── Bandeau notifications push ───────────────────────── -->
+  <app-push-banner />
+
   <!-- ── 3 stat cards ─────────────────────────────────────── -->
   @if (loading()) {
     <div class="stats">
