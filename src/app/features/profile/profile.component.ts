@@ -15,11 +15,12 @@ import {Member} from "../../shared/models";
 import {catchError, of} from "rxjs";
 import {environment} from "../../../environments/environment";
 import {phoneValidator} from "../../shared/utils/phone.util";
+import {PushCardComponent} from "../notifications/push-card.component";
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, NavbarComponent, BottomNavComponent, NgOptimizedImage, PhoneInputComponent, PhonePipe],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, NavbarComponent, BottomNavComponent, NgOptimizedImage, PhoneInputComponent, PhonePipe, PushCardComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss'
 })

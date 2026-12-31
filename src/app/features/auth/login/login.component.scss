@@ -262,6 +262,13 @@ $error-bg:  #FEF2F2;
   color: $error;
   font-size: 0.875rem;
   font-weight: 500;
+
+  // Variante ambre pour les erreurs serveur (statut 0 ou >= 500)
+  &--amber {
+    background: #fdf6e3;
+    border-color: rgba(138, 101, 8, 0.35);
+    color: #8a6508;
+  }
 }
 
 // ── Bouton ───────────────────────────────────────────────────

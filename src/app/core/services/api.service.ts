@@ -39,13 +39,13 @@ export class ApiService {
       .pipe(map(r => r.data));
   }
 
-  delete<T>(path: string): Observable<T> {
-    return this.http.delete<ApiResponse<T>>(`${this.baseUrl}${path}`)
+  delete<T>(path: string, body?: unknown): Observable<T> {
+    return this.http.delete<ApiResponse<T>>(`${this.baseUrl}${path}`, body !== undefined ? { body } : {})
       .pipe(map(r => r.data));
   }
 
-  deleteVoid(path: string): Observable<void> {
-    return this.http.delete<ApiResponse<void>>(`${this.baseUrl}${path}`)
+  deleteVoid(path: string, body?: unknown): Observable<void> {
+    return this.http.delete<ApiResponse<void>>(`${this.baseUrl}${path}`, body !== undefined ? { body } : {})
       .pipe(map(() => void 0));
   }
 }

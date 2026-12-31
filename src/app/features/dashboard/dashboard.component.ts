@@ -7,6 +7,7 @@ import {NavbarComponent} from "../../shared/components/navbar/navbar.component";
 import {FcfaPipe} from "../../shared/pipes/fcfa.pipe";
 import {RouterLink} from "@angular/router";
 import {BottomNavComponent} from "../../shared/components/bottom-nav/bottom-nav.component";
+import {PushBannerComponent} from "../notifications/push-banner.component";
 
 type MyMonthStatus = 'paid' | 'pending' | 'unpaid';
 
@@ -33,7 +34,8 @@ interface MyMonthsResponse {
     NavbarComponent,
     FcfaPipe,
     RouterLink,
-    BottomNavComponent
+    BottomNavComponent,
+    PushBannerComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss'

@@ -4,9 +4,8 @@
   <aside class="login-aside" [class.login-aside--visible]="mounted()">
     <div class="aside-brand">
       <div class="aside-logo">
-        <img src="assets/images/logo.png" alt="Madina Ka Misside" />
+        <img src="assets/images/logo.png" alt="Fii Misside" />
       </div>
-      <h2 class="aside-title">Fii<br><span>Misside</span></h2>
     </div>
   </aside>
 
@@ -17,9 +16,8 @@
       <!-- Marque mobile (visible uniquement sur < 768px) -->
       <div class="mobile-brand">
         <div class="mobile-logo">
-          <img src="assets/images/logo.png" alt="Madina Ka Misside" />
+          <img src="assets/images/logo.png" alt="Fii Misside" />
         </div>
-        <p class="mobile-title">Fii <span>Misside</span></p>
       </div>
 
       <div class="form-header">
@@ -96,7 +94,7 @@
         </div>
 
         @if (errorMessage()) {
-          <div class="alert-error">
+          <div class="alert-error" [class.alert-error--amber]="errorTone() === 'amber'">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
             </svg>

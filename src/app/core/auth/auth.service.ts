@@ -1,4 +1,4 @@
-import { Injectable, inject, signal, computed, NgZone } from '@angular/core';
+import { Injectable, Injector, inject, signal, computed, NgZone } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap, throwError } from 'rxjs';
@@ -24,6 +24,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly zone = inject(NgZone);
+  private readonly injector = inject(Injector);
   private readonly base = `${environment.apiUrl}/auth`;
 
   // Signals reactifs
@@ -54,8 +55,26 @@ export class AuthService {
     return this.http.post<ApiResponse<TokenResponse>>(`${this.base}/login`, payload).pipe(
       map(r => r.data),
       tap(tokens => this.storeTokens(tokens)),
-      tap(() => this.fetchMe().subscribe()),
+      tap(() => this.fetchMe().subscribe({
+        next: () => this.silentResubscribe(),
+        error: () => {},
+      })),
     );
+  }
+
+  /** Réabonnement push sans prompt, après que /me a répondu. Ne jette jamais. */
+  private silentResubscribe(): void {
+    import('../services/push-notification.service')
+      .then(({ PushNotificationService }) => {
+        try {
+          const push = this.injector.get(PushNotificationService);
+          push.init().subscribe({
+            next: () => { push.resubscribeIfNeeded(); },
+            error: () => {},
+          });
+        } catch { /* ignore */ }
+      })
+      .catch(() => {});
   }
 
   // ── REGISTER (invitation personnelle) ─────────────────────────────────────
@@ -88,10 +107,24 @@ export class AuthService {
 
   // ── LOGOUT ────────────────────────────────────────────────────────────────
 
-  logout(): void {
+  /**
+   * La requête de désabonnement push doit partir AVANT clearSession() pour
+   * que l'intercepteur attache encore l'access_token. Un échec push ne doit
+   * jamais bloquer la déconnexion.
+   */
+  async logout(): Promise<void> {
+    // Import paresseux pour éviter un cycle (push dépend de auth).
+    try {
+      const { PushNotificationService } = await import('../services/push-notification.service');
+      const push = this.injector.get(PushNotificationService);
+      await push.unsubscribeForLogout();
+    } catch { /* ignore */ }
+
     const refresh = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
     if (refresh) {
-      this.http.post(`${this.base}/logout`, { refresh_token: refresh }).subscribe();
+      this.http.post(`${this.base}/logout`, { refresh_token: refresh }).subscribe({
+        error: () => {},
+      });
     }
     this.clearSession();
     this.router.navigate(['/login']);
