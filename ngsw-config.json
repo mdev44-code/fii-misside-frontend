@@ -8,6 +8,8 @@
       "resources": {
         "files": [
           "/favicon.ico",
+          "/favicon-96x96.png",
+          "/apple-touch-icon.png",
           "/index.html",
           "/manifest.webmanifest",
           "/*.css",
