@@ -1,7 +1,7 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { SwPush } from '@angular/service-worker';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 
 import { PushNotificationService } from './push-notification.service';
 import { AuthService } from '../auth/auth.service';
@@ -28,6 +28,7 @@ describe('PushNotificationService', () => {
   function setUp(opts: {
     isEnabled?: boolean;
     permission?: NotificationPermission;
+    subscription?: any;
   } = {}) {
     localStorage.clear();
     const authStub = {
@@ -38,7 +39,7 @@ describe('PushNotificationService', () => {
     const push = jasmine.createSpyObj<SwPush>(
       'SwPush',
       ['requestSubscription', 'unsubscribe'],
-      { subscription: of(null) as any },
+      { subscription: (opts.subscription ?? of(null)) as any },
     );
     (push as any).isEnabled = opts.isEnabled ?? true;
 
@@ -193,4 +194,60 @@ describe('PushNotificationService', () => {
 
     await expectAsync(p).toBeResolved();
   });
+
+  it('unsubscribeForLogout() se termine même si DELETE ne répond jamais', fakeAsync(() => {
+    setUp();
+    localStorage.setItem(
+      `push_pref_${userId}`,
+      JSON.stringify({ kind: 'enabled', endpoint: 'https://push/hang' }),
+    );
+    service.init().subscribe();
+    httpCtrl.expectOne(`${environment.apiUrl}/notifications/push/public-key`)
+      .flush({ success: true, message: '', data: { public_key: 'PUB', enabled: true } });
+
+    swPushSpy.unsubscribe.and.returnValue(Promise.resolve());
+
+    let settled = false;
+    service.unsubscribeForLogout().then(() => { settled = true; });
+
+    // Microtasks → la DELETE a bien PARTI avant tout clearSession.
+    tick();
+    const req = httpCtrl.expectOne(`${environment.apiUrl}/notifications/push/subscriptions`);
+    expect(req.request.method).toBe('DELETE');
+    // On NE flush PAS la réponse — simule un backend qui ne répond jamais.
+
+    // Avant l'échéance interne (1500 ms), rien n'a bougé.
+    tick(1400);
+    expect(settled).toBeFalse();
+
+    // Après le budget interne cumulé (~2500 ms), la promesse résout.
+    tick(2000);
+    expect(settled).toBeTrue();
+
+    // Nettoyage : on répond tard à la requête pour satisfaire httpCtrl.verify().
+    req.flush({ success: true, message: '', data: {} });
+    tick();
+  }));
+
+  it("unsubscribeForLogout() se termine même si swPush.subscription n'émet jamais", fakeAsync(() => {
+    // Pas d'endpoint local → le service tente de lire swPush.subscription,
+    // qui ne doit JAMAIS bloquer la déconnexion.
+    setUp({ subscription: NEVER });
+    service.init().subscribe();
+    httpCtrl.expectOne(`${environment.apiUrl}/notifications/push/public-key`)
+      .flush({ success: true, message: '', data: { public_key: 'PUB', enabled: true } });
+
+    swPushSpy.unsubscribe.and.returnValue(Promise.resolve());
+
+    let settled = false;
+    service.unsubscribeForLogout().then(() => { settled = true; });
+
+    // Aucun endpoint connu → aucune DELETE ne doit être émise.
+    tick();
+    httpCtrl.expectNone(`${environment.apiUrl}/notifications/push/subscriptions`);
+
+    // Budget interne : ~500 ms pour la subscription + ~500 ms pour l'unsubscribe.
+    tick(1200);
+    expect(settled).toBeTrue();
+  }));
 });

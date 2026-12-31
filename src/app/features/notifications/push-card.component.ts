@@ -220,7 +220,9 @@ export class PushCardComponent implements OnInit {
     if (this.push.isIos() && !this.push.isIosStandalone()) return 'ios-install';
     if (this.push.permission() === 'denied') return 'blocked';
     const st = this.push.localState();
-    if (st?.kind === 'enabled') return 'enabled';
+    // "Activées" exige l'état local ET la permission navigateur. Sans l'une
+    // des deux, l'abonnement n'est plus effectif : on affiche "désactivé".
+    if (st?.kind === 'enabled' && this.push.permission() === 'granted') return 'enabled';
     return 'disabled';
   });
 

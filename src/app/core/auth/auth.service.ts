@@ -109,16 +109,34 @@ export class AuthService {
 
   /**
    * La requête de désabonnement push doit partir AVANT clearSession() pour
-   * que l'intercepteur attache encore l'access_token. Un échec push ne doit
-   * jamais bloquer la déconnexion.
+   * que l'intercepteur attache encore l'access_token. Un échec OU UN BLOCAGE
+   * du push ne doit jamais empêcher la déconnexion : on borne tout le
+   * désabonnement (import dynamique compris) à 3 s, puis on poursuit.
    */
   async logout(): Promise<void> {
-    // Import paresseux pour éviter un cycle (push dépend de auth).
-    try {
-      const { PushNotificationService } = await import('../services/push-notification.service');
-      const push = this.injector.get(PushNotificationService);
-      await push.unsubscribeForLogout();
-    } catch { /* ignore */ }
+    const unsubscribe = (async () => {
+      // Import paresseux pour éviter un cycle (push dépend de auth).
+      try {
+        const { PushNotificationService } = await import('../services/push-notification.service');
+        const push = this.injector.get(PushNotificationService);
+        await push.unsubscribeForLogout();
+      } catch { /* ignore */ }
+    })();
+
+    await new Promise<void>(resolve => {
+      let done = false;
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        resolve();
+      }, 3000);
+      unsubscribe.finally(() => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve();
+      });
+    });
 
     const refresh = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
     if (refresh) {

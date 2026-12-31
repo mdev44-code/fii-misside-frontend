@@ -22,6 +22,25 @@ const LATER_DAYS = 30;
 const LATER_MS = LATER_DAYS * 24 * 60 * 60 * 1000;
 const STORAGE_PREFIX = 'push_pref_';
 
+/**
+ * Race une promesse contre un délai. Si le délai expire, renvoie `fallback`
+ * (sans jeter) pour que l'appelant puisse poursuivre.
+ */
+export function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise<T>(resolve => {
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
+      resolve(fallback);
+    }, ms);
+    p.then(
+      v => { if (done) return; done = true; clearTimeout(timer); resolve(v); },
+      () => { if (done) return; done = true; clearTimeout(timer); resolve(fallback); },
+    );
+  });
+}
+
 @Injectable({ providedIn: 'root' })
 export class PushNotificationService {
   private readonly swPush = inject(SwPush);
@@ -54,25 +73,32 @@ export class PushNotificationService {
   readonly isIos           = signal<boolean>(this.detectIos());
 
   /**
-   * Faut-il afficher quoi que ce soit ? Non si le serveur a enabled=false,
-   * non si SwPush désactivé, non si pas de support — SAUF iPhone (Safari)
-   * où on affiche quand même la consigne d'installation.
+   * Faut-il afficher quoi que ce soit ? Seulement si le serveur a
+   * explicitement enabled=true, que SwPush est actif et que le navigateur
+   * supporte le push — SAUF iPhone (Safari) hors app installée, où on
+   * affiche la consigne d'installation même sans l'une de ces conditions.
+   * Serveur non interrogé (null) : on n'affiche rien.
    */
   readonly shouldShowAnyUi = computed(() => {
     if (this.isIos() && !this.isIosStandalone()) return true;
-    if (this._serverEnabled() === false) return false;
+    if (this._serverEnabled() !== true) return false;
     if (!this.swPush.isEnabled) return false;
     if (!this.browserSupportsPush()) return false;
     return true;
   });
 
-  /** À afficher sur le dashboard (bandeau "Activer"/"Plus tard"). */
+  /**
+   * À afficher sur le dashboard (bandeau "Activer"/"Plus tard"). Un état
+   * local "enabled" ne bloque le bandeau que si la permission navigateur
+   * est bien "granted" : sinon, l'abonnement n'est plus effectif et le
+   * bandeau peut réapparaître pour réactiver.
+   */
   readonly shouldShowHomeBanner = computed(() => {
     if (!this.shouldShowAnyUi()) return false;
     if (this.isIos() && !this.isIosStandalone()) return false;
     if (this.permission() === 'denied') return false;
     const st = this._localState();
-    if (st?.kind === 'enabled')  return false;
+    if (st?.kind === 'enabled' && this.permission() === 'granted') return false;
     if (st?.kind === 'disabled') return false;
     if (st?.kind === 'later' && st.until > Date.now()) return false;
     return true;
@@ -225,32 +251,54 @@ export class PushNotificationService {
 
   /**
    * À appeler AVANT clearSession lors du logout. Se débrouille pour que la
-   * requête parte avec le token encore valide, puis unsubscribe local.
+   * requête DELETE parte avec le token encore valide, puis unsubscribe local.
    * N'émet jamais d'erreur : le logout ne doit JAMAIS être bloqué.
+   *
+   * Chaque étape (lecture de la subscription SwPush, attente de la réponse
+   * DELETE, unsubscribe local) est bornée dans le temps. Le service worker
+   * peut en effet être absent ou inactif, auquel cas `swPush.subscription`
+   * ou `swPush.unsubscribe()` n'émettent jamais ; de même, la réponse DELETE
+   * peut ne jamais arriver (connectivité, backend down).
+   *
+   * Budget interne maxi ≈ 2,5s. L'appelant (auth.service.logout) borne en
+   * plus l'ensemble à 3s au cas où l'import dynamique lui-même tarderait.
    */
   async unsubscribeForLogout(): Promise<void> {
-    // Lire l'endpoint courant : d'abord notre local, sinon l'abonnement SwPush.
+    // 1) Déterminer l'endpoint : d'abord notre état local (synchrone), sinon
+    //    l'abonnement SwPush — avec un délai maxi pour que la DELETE finisse
+    //    toujours par partir, même si subscription n'émet jamais.
     let endpoint: string | null = null;
     const st = this._localState();
     if (st?.kind === 'enabled') endpoint = st.endpoint;
 
     if (!endpoint && this.swPush.isEnabled) {
-      try {
-        const sub = await firstValueFrom(this.swPush.subscription);
-        endpoint = sub?.endpoint ?? null;
-      } catch { /* ignore */ }
+      endpoint = await withTimeout(
+        firstValueFrom(this.swPush.subscription)
+          .then(sub => sub?.endpoint ?? null)
+          .catch(() => null),
+        500,
+        null,
+      );
     }
 
+    // 2) DELETE : on déclenche la souscription immédiatement (le HTTP part),
+    //    puis on attend la réponse avec un budget borné. Même si la réponse
+    //    n'arrive jamais, la requête a bien été émise avant clearSession.
     if (endpoint) {
-      try {
-        await firstValueFrom(
-          this.api.deleteVoid('/notifications/push/subscriptions', { endpoint })
-        );
-      } catch { /* ignore : ne jamais bloquer le logout */ }
+      const delete$ = firstValueFrom(
+        this.api.deleteVoid('/notifications/push/subscriptions', { endpoint }),
+      ).then(() => undefined).catch(() => undefined);
+      await withTimeout(delete$, 1500, undefined);
     }
 
+    // 3) swPush.unsubscribe() peut également ne jamais résoudre si le
+    //    service worker n'est pas contrôleur de la page.
     if (this.swPush.isEnabled) {
-      try { await this.swPush.unsubscribe(); } catch { /* ignore */ }
+      await withTimeout(
+        this.swPush.unsubscribe().then(() => undefined).catch(() => undefined),
+        500,
+        undefined,
+      );
     }
   }
 
